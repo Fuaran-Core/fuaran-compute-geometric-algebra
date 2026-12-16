@@ -1,0 +1,32 @@
+{
+  "kind": "gateReads",
+  "landingAnnouncements": false,
+  "_": "Phase 805: the non-default files opened by Fuaran.Compute.GeometricAlgebra.Tests and verify.ps1/run.ps1. `PackageRosterTests` opens `README.md`, `STABILITY.md`, `docs/decisions/**`, `docs/releases/**` and `fable-exclusions.json`; `PublicSurfaceTests` and `WireSurfaceTests` open `api/**`; the law-vector legs open `conformance/**`; each family's claims-ladder case opens `proofs.json`; `verify.ps1` and `run.ps1` invoke `gates/check-publication-boundary.ps1`. Non-test prose (`CONTRIBUTING.md`, `SECURITY.md`, `NOTICE`, `.github/**`), the recorded measurements under `benchmarks/results/**` and `pack.ps1` are not opened by `tests/` and are gate-inert (the whole-tree publication-boundary sweep in `verify.ps1` still runs in CI on every push and pull request). `builds` names what the gate builds. Checked, not trusted: tests/Fuaran.Compute.GeometricAlgebra.Tests/GateReadsCensusTests.fs.",
+  "reads": [
+    "README.md",
+    "STABILITY.md",
+    "api/**",
+    "conformance/**",
+    "docs/decisions/**",
+    "docs/releases/**",
+    "fable-exclusions.json",
+    "gates/check-publication-boundary.ps1",
+    "proofs.json"
+  ],
+  "notRead": [],
+  "builds": [
+    "Fuaran.Compute.GeometricAlgebra.slnx",
+    "tests/Fuaran.Compute.GeometricAlgebra.Tests/GeometricAlgebraNode/GeometricAlgebraNode.fsproj"
+  ],
+  "notBuilt": [],
+  "handMerged": [
+    {
+      "path": "docs/decisions/**",
+      "reason": "each phase adds its own D<phase>.<n>.md decision file here; no two changes edit the same file"
+    },
+    {
+      "path": "docs/releases/**",
+      "reason": "each phase adds its own entry file under the standing draft slot; no two changes edit the same file"
+    }
+  ]
+}
