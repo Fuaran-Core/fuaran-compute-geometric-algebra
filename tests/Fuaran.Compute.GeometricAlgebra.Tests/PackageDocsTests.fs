@@ -115,7 +115,9 @@ let tests =
     testList
         "PackageDocs"
         [ test "every packable project's built assembly has its XML documentation file beside it" {
-              let root = Path.GetDirectoryName(Snapshots.repoFile "Fuaran.Core.Compute.slnx")
+              let root =
+                  Path.GetDirectoryName(Snapshots.repoFile "Fuaran.Compute.GeometricAlgebra.slnx")
+
               let packable = PackageRosterTests.packableProjects root
               Expect.isNonEmpty packable "the packable roster is empty — the derivation found nothing to check"
 
@@ -148,7 +150,9 @@ let tests =
 
           test
               "Directory.Build.props generates the documentation file for src/, and no packable project switches it off" {
-              let root = Path.GetDirectoryName(Snapshots.repoFile "Fuaran.Core.Compute.slnx")
+              let root =
+                  Path.GetDirectoryName(Snapshots.repoFile "Fuaran.Compute.GeometricAlgebra.slnx")
+
               let props = File.ReadAllText(Path.Combine(root, "Directory.Build.props"))
 
               Expect.isTrue

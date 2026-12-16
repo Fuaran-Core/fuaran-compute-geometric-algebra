@@ -22,7 +22,7 @@ namespace Fuaran.Compute.Tests
 //  object modules over drawn configurations, and each named case, each
 //  refusal and each boundary of a threshold by hand.
 //
-//  Fable-clean: the node leg (LinearAlgebraNode/) compiles this file and
+//  Fable-clean: the node leg (GeometricAlgebraNode/) compiles this file and
 //  renders the same document under JavaScript, and the suite holds the two
 //  renderings and the committed file equal.
 // ============================================================================
@@ -3459,13 +3459,13 @@ module GeometricAlgebraVectors =
 
     /// The sixteen hex digits of each coefficient, in index order.
     let hexes (a: Multivector) : string list =
-        Multivector.toArray a |> Array.map ElementaryVectors.hex |> List.ofArray
+        Multivector.toArray a |> Array.map ElementaryReferences.hex |> List.ofArray
 
     let multivectorCell (a: Multivector) : CorpusCell =
         CorpusCell.List [ for digits in hexes a -> CorpusFile.str digits ]
 
     let floatCell (x: float) : CorpusCell =
-        CorpusFile.str (ElementaryVectors.hex x)
+        CorpusFile.str (ElementaryReferences.hex x)
 
     // ---- the conformal objects' answers (Phase 728) ------------------------------------------------
 

@@ -33,8 +33,9 @@
   <ItemGroup>
     <!-- Fuaran.Compute.Elementary, for the pinned `sinCos` and `atan2` a rotor and a logarithm are
          built from (Phase 729; DECISIONS.md D85 items 7 and 9), which brings its own reference,
-         Fuaran.Compute.Solvers. Nothing of the substrate, and nothing else of Compute. -->
-    <ProjectReference Include="..\Fuaran.Compute.Elementary\Fuaran.Compute.Elementary.fsproj" />
+         Fuaran.Compute.Solvers. By package, from the pinned-numerics repository at the one
+         FuaranComputeMathVersion pin (Phase 805). Nothing of the substrate, and nothing else. -->
+    <PackageReference Include="Fuaran.Compute.Elementary" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />
@@ -42,9 +43,9 @@
   <ItemGroup>
     <!-- The suite renders the term tables to the digests the record pins, and runs the shipped fold
          with one rule changed to show a law vector fail. -->
-    <InternalsVisibleTo Include="Fuaran.Core.Compute.Tests" />
-    <!-- Phase 730: the node leg's timing program measures the specialised products against the
-         general one (DECISIONS.md D89). It ships nothing. -->
-    <InternalsVisibleTo Include="Fuaran.Core.Compute.Benchmarks.Node" />
+    <InternalsVisibleTo Include="Fuaran.Compute.GeometricAlgebra.Tests" />
+    <!-- Phase 730: the timing program measures the specialised products against the general one
+         (DECISIONS.md D89), on .NET and under node. It ships nothing. -->
+    <InternalsVisibleTo Include="Fuaran.Compute.GeometricAlgebra.Benchmarks" />
   </ItemGroup>
 </Project>

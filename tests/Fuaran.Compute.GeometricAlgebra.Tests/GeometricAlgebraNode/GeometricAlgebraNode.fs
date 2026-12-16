@@ -1,45 +1,30 @@
-/// Phase 590 — the node leg of the linear-algebra package: `LinearAlgebraLaws.laws` at the seed and
-/// count the .NET suite runs, then the hard-input law-vector document rendered under JavaScript. Since
-/// Phase 630 it runs the elementary package's leg too: `ElementaryLaws.laws` at the same seed and
-/// count, and `elementary-laws.json` rendered beside the linear-algebra document; and since Phase 632
-/// the regression package's: `RegressionLaws.laws` and `regression-laws.json`; and since Phase 633 the
-/// solvers package's: `SolversLaws.laws` and `solvers-laws.json`; and since Phase 618 the
-/// distributions package's: `DistributionsLaws.laws` and `distributions-laws.json`; and since Phase 727
-/// the geometric algebra package's: `GeometricAlgebraLaws.laws` and `geometric-algebra-laws.json`; and since
-/// Phase 731 its op algebra's: `GeometricAlgebraOpsLaws.laws` and `geometric-algebra-ops-laws.json`.
+/// Phase 727 — the node leg of the geometric algebra package: `GeometricAlgebraLaws.laws` at the seed and
+/// count the .NET suite runs, then `geometric-algebra-laws.json` rendered under JavaScript; and since
+/// Phase 731 its op algebra's: `GeometricAlgebraOpsLaws.laws` and `geometric-algebra-ops-laws.json`. Until
+/// Phase 805 this ran inside the linear-algebra package's node leg, in the repository these packages were
+/// cut from; it runs on its own here, over Fuaran.Compute.Elementary as its package's Fable sources.
 ///
-///   dotnet fable LinearAlgebraNode.fsproj -o <out>; node <out>/LinearAlgebraNode.js
+///   dotnet fable GeometricAlgebraNode.fsproj -o <out>; node <out>/GeometricAlgebraNode.js
 ///
-/// Prints each law's verdict, each document between `BEGIN` and `END` marker lines, and "linear
+/// Prints each law's verdict, each document between `BEGIN` and `END` marker lines, and "geometric
 /// algebra laws under node: held"; exits 0 when every law held, 1 otherwise. The suite compares the
 /// documents with the committed files, so the vectors are held on this host byte for byte.
-module Fuaran.Compute.Tests.LinearAlgebraNode
+module Fuaran.Compute.Tests.GeometricAlgebraNode
 
 #if FABLE_COMPILER
 open Fable.Core
-open Fuaran.Compute.Elementary
-open Fuaran.Compute.LinearAlgebra
-open Fuaran.Compute.Regression
-open Fuaran.Compute.Solvers
-open Fuaran.Compute.Distributions
 open Fuaran.Compute.GeometricAlgebra
 open Fuaran.Compute.GeometricAlgebraOps
 open Fuaran.Compute.Tests
 
 /// Sets the exit code and lets node exit once stdout drains. `process.exit` would end the process at once,
 /// and on a POSIX pipe stdout is written asynchronously, so a transcript longer than the pipe buffer loses its
-/// tail — the "held" line first. That happened once the elementary document joined the leg (Phase 631).
+/// tail — the "held" line first.
 [<Emit("process.exitCode = $0")>]
 let private exit (code: int) : unit = jsNative
 
 let private failures =
-    LinearAlgebraLaws.laws 590 200
-    @ ElementaryLaws.laws 590 200
-    @ RegressionLaws.laws 590 200
-    @ SolversLaws.laws 590 200
-    @ DistributionsLaws.laws 590 200
-    @ GeometricAlgebraLaws.laws 590 200
-    @ GeometricAlgebraOpsLaws.laws 590 200
+    GeometricAlgebraLaws.laws 590 200 @ GeometricAlgebraOpsLaws.laws 590 200
     |> List.choose (fun (name, verdict) ->
         match verdict with
         | Ok() -> None
@@ -47,26 +32,6 @@ let private failures =
 
 for f in failures do
     printfn "FAILED %s" f
-
-printfn "BEGIN %s" LinearAlgebraVectors.fileName
-printfn "%s" (LinearAlgebraVectors.render ())
-printfn "END %s" LinearAlgebraVectors.fileName
-
-printfn "BEGIN %s" ElementaryVectors.fileName
-printfn "%s" (SpecialVectors.render ())
-printfn "END %s" ElementaryVectors.fileName
-
-printfn "BEGIN %s" RegressionVectors.fileName
-printfn "%s" (RegressionVectors.render ())
-printfn "END %s" RegressionVectors.fileName
-
-printfn "BEGIN %s" SolversVectors.fileName
-printfn "%s" (SolversVectors.render ())
-printfn "END %s" SolversVectors.fileName
-
-printfn "BEGIN %s" DistributionsVectors.fileName
-printfn "%s" (DistributionsVectors.render ())
-printfn "END %s" DistributionsVectors.fileName
 
 printfn "BEGIN %s" GeometricAlgebraVectors.fileName
 printfn "%s" (GeometricAlgebraVectors.render ())
@@ -76,6 +41,6 @@ printfn "BEGIN %s" GeometricAlgebraOpsVectors.fileName
 printfn "%s" (GeometricAlgebraOpsVectors.render ())
 printfn "END %s" GeometricAlgebraOpsVectors.fileName
 
-printfn "linear algebra laws under node: %s" (if List.isEmpty failures then "held" else "FAILED")
+printfn "geometric algebra laws under node: %s" (if List.isEmpty failures then "held" else "FAILED")
 exit (if List.isEmpty failures then 0 else 1)
 #endif

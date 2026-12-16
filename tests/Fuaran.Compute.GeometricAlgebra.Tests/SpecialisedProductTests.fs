@@ -297,7 +297,11 @@ let tests =
               let source =
                   IO.File.ReadAllText(
                       Snapshots.repoFile (
-                          IO.Path.Combine("tests", "Fuaran.Core.Compute.Tests", "SpecialisedProductTests.fs")
+                          IO.Path.Combine(
+                              "tests",
+                              "Fuaran.Compute.GeometricAlgebra.Tests",
+                              "SpecialisedProductTests.fs"
+                          )
                       )
                   )
 

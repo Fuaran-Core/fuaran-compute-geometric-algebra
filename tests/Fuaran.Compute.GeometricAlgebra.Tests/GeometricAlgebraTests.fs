@@ -15,7 +15,7 @@ module Fuaran.Compute.Tests.GeometricAlgebraTests
 // as the shipped one. Each witness is shown red on a named vector of the
 // committed file, beside the shipped rule shown green on the same vector.
 //
-// The node leg (LinearAlgebraTests) runs the same laws and renders the same
+// The node leg (GeometricAlgebraNodeTests) runs the same laws and renders the same
 // document under JavaScript.
 // ---------------------------------------------------------------------------
 
@@ -45,9 +45,9 @@ let private expectedList (hexes: string list) : string =
 
 /// A float answer as the document writes it.
 let private expectedFloat (x: float) : string =
-    sprintf "\"expected\": \"%s\"" (ElementaryVectors.hex x)
+    sprintf "\"expected\": \"%s\"" (ElementaryReferences.hex x)
 
-let private h = ElementaryVectors.hex
+let private h = ElementaryReferences.hex
 
 let private operands (id: string) : Multivector * Multivector =
     let c = GeometricAlgebraVectors.find id
@@ -289,7 +289,7 @@ let tests =
               | None -> ()
               | Some d ->
                   failtestf
-                      "%s is stale at line %d:\n  committed: %A\n  rendered:  %A\n  Remedy: dotnet run --project tests/Fuaran.Core.Compute.Tests -- --emit-laws"
+                      "%s is stale at line %d:\n  committed: %A\n  rendered:  %A\n  Remedy: dotnet run --project tests/Fuaran.Compute.GeometricAlgebra.Tests -- --emit-laws"
                       GeometricAlgebraVectors.fileName
                       d.Line
                       d.Committed
@@ -934,7 +934,7 @@ let tests =
               let source =
                   File.ReadAllText(
                       Snapshots.repoFile (
-                          Path.Combine("tests", "Fuaran.Core.Compute.Tests", "GeometricAlgebraTests.fs")
+                          Path.Combine("tests", "Fuaran.Compute.GeometricAlgebra.Tests", "GeometricAlgebraTests.fs")
                       )
                   )
 
@@ -998,19 +998,18 @@ let tests =
                   "the package's top-level names"
 
               // `open Fuaran.Compute.GeometricAlgebra` beside another package's namespace must not shadow
-              // either side's names (DECISIONS.md D74 item 2).
+              // either side's names (DECISIONS.md D74 item 2). Since Phase 805 the packages read are the
+              // ones this suite references; a package of another repository that is opened beside this one
+              // holds the same rule from its own side.
               let others =
                   [ typeof<Fuaran.Compute.Solvers.StoppingRule>.Assembly
                     typeof<Fuaran.Compute.Elementary.SpecialValue>.Assembly
-                    typeof<Fuaran.Compute.LinearAlgebra.Matrix>.Assembly
-                    typeof<Fuaran.Compute.Regression.GlmFit>.Assembly
-                    typeof<Fuaran.Compute.Transform>.Assembly
-                    typeof<Fuaran.Compute.ColumnOp>.Assembly ]
+                    typeof<Fuaran.Compute.LinearAlgebra.Matrix>.Assembly ]
 
               Expect.equal
                   (others |> List.map (fun a -> a.GetName().Name) |> List.distinct |> List.length)
-                  6
-                  "six other packages are read"
+                  3
+                  "three other packages are read"
 
               let clashes =
                   [ for a in others do

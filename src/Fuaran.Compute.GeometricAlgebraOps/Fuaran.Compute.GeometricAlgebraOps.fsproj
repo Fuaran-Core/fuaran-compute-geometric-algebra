@@ -29,6 +29,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The suite runs the shipped functions with one rule changed to show a law vector fail. -->
-    <InternalsVisibleTo Include="Fuaran.Core.Compute.Tests" />
+    <InternalsVisibleTo Include="Fuaran.Compute.GeometricAlgebra.Tests" />
   </ItemGroup>
 </Project>

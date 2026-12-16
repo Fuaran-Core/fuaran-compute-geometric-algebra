@@ -155,7 +155,7 @@ let private up (x: float) : float =
 
 /// The correctly rounded value Phase 725's law file records beside one of its vectors, as a double.
 let private referenceOf (id: string) : float =
-    ElementaryVectors.references
+    ElementaryReferences.references
     |> List.find (fun (vector, _) -> vector = id)
     |> snd
     |> fun hex -> BitConverter.Int64BitsToDouble(Convert.ToInt64(hex, 16))
@@ -1240,7 +1240,7 @@ let tests =
 
               // And the committed pair: one bivector and its negative, reverses of each other.
               let cellOf (id: string) = C.committed.Value[id]
-              let h = ElementaryVectors.hex
+              let h = ElementaryReferences.hex
 
               match Rotor.exp (0.5, -0.0, 0.0) with
               | Ok e ->
@@ -1265,7 +1265,7 @@ let tests =
               let has (id: string) (expected: string) =
                   Expect.equal C.committed.Value[id] expected (id + " answers what was worked by hand")
 
-              let h = ElementaryVectors.hex
+              let h = ElementaryReferences.hex
 
               let list (xs: float list) =
                   "[" + String.Join(", ", xs |> List.map (fun x -> "\"" + h x + "\"")) + "]"
@@ -1427,7 +1427,9 @@ let tests =
 
               let source =
                   File.ReadAllText(
-                      Snapshots.repoFile (Path.Combine("tests", "Fuaran.Core.Compute.Tests", "VersorTests.fs"))
+                      Snapshots.repoFile (
+                          Path.Combine("tests", "Fuaran.Compute.GeometricAlgebra.Tests", "VersorTests.fs")
+                      )
                   )
 
               for case in cases do

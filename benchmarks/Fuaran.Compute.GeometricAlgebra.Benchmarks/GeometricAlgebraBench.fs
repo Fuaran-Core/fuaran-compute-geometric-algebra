@@ -12,16 +12,16 @@
 /// geometric product of a pair D89 specialises, the specialised product on the same operands: its
 /// checksum is the general product's, so the two answered the same bits over the sample.
 ///
-/// Each case is timed by Phase 593's procedure (`ElementaryBench.perValue`): at least half a second of
+/// Each case is timed by Phase 593's procedure (the elementary functions' `perValue`): at least half a second of
 /// warm-up, then passes doubled until one sample spans fifty milliseconds, then `runs` samples, with
 /// every sample kept so that the spread is reported beside the median. Nanoseconds per call, over a
 /// pinned seeded sample of operands, the same on every host. `node Program.js <runs> geometric-algebra`,
 /// or the same program on .NET.
-module Fuaran.Core.Compute.Benchmarks.GeometricAlgebraBench
+module Fuaran.Compute.GeometricAlgebra.Benchmarks.GeometricAlgebraBench
 
 open System
 open Fuaran.Compute.GeometricAlgebra
-open Fuaran.Core.Compute.Benchmarks.ElementaryBench
+open Fuaran.Compute.GeometricAlgebra.Benchmarks.Sample
 
 let private nowMs () : float = float DateTime.UtcNow.Ticks / 10_000.0
 

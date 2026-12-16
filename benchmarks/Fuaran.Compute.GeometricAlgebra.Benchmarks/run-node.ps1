@@ -1,38 +1,32 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-  The node leg of the compute benchmarks (Phase 262): compile the timing harness beside this
-  script with Fable, run it under node, and print its median tables.
+  The node leg of the geometric algebra's timing program (Phase 730; DECISIONS.md D89): compile the
+  program beside this script with Fable, run it under node, and print its median table.
 
 .DESCRIPTION
-  The harness (Program.fs, over ../Corpus.fs) times the same corpus as the BenchmarkDotNet
-  suites, through the dataframe package's own sources as Fable compiles them. This repository
-  carries no Fable toolchain of its own, so the script borrows one: -FableFrom names a directory
-  whose dotnet tool manifest provides `fable` (a consumer that already compiles these packages
-  under Fable has one). Nothing here is run by the verify gate.
+  The program (Program.fs over GeometricAlgebraBench.fs) times the package's products through its
+  own sources as Fable compiles them. The Fable compiler is the one this repository's tool manifest
+  pins; -FableFrom names another directory whose dotnet tool manifest provides `fable`, and defaults
+  to this repository's root. Nothing here is run by the verify gate.
 
   The JavaScript goes to a scratch root outside the repository. Its layout mirrors the
-  repository's, because Fable writes each source at its path relative to the project: ../Corpus.fs
-  and the src/ projects land beside the output directory, not under it, and a mirrored root keeps
-  them inside the scratch area.
+  repository's, because Fable writes each source at its path relative to the project: the src/
+  projects land beside the output directory, not under it, and a mirrored root keeps them inside the
+  scratch area.
 
-    pwsh ./run-node.ps1 -FableFrom <dir with a fable tool manifest>
-    pwsh ./run-node.ps1 -FableFrom <dir> -Runs 5 -KeepOutput
-    pwsh ./run-node.ps1 -FableFrom <dir> -Runs 3 -Only state
-    pwsh ./run-node.ps1 -FableFrom <dir> -Runs 10 -Only chain
-    pwsh ./run-node.ps1 -FableFrom <dir> -Runs 1 -Only schema-walk
+    pwsh ./run-node.ps1
+    pwsh ./run-node.ps1 -Runs 11 -KeepOutput
 
-  Exit 0 = the harness compiled, every corpus agreement held, and the tables printed.
+  Exit 0 = the program compiled, ran, and printed its table.
 #>
 [CmdletBinding()]
 param(
-    # A directory whose .config/dotnet-tools.json provides the `fable` command.
-    [Parameter(Mandatory = $true)]
-    [string] $FableFrom,
-    # Measured runs per case, after two warm-up runs.
+    # A directory whose .config/dotnet-tools.json provides the `fable` command: this repository's root
+    # by default.
+    [string] $FableFrom = (Join-Path $PSScriptRoot '..' '..'),
+    # Measured samples per case, after the warm-up.
     [int] $Runs = 10,
-    # A family to run alone: 'typed', 'state', 'chain' (Phase 342) or 'schema-walk' (the schema-walk laws, Phases 739 and 743). Empty runs the timing tables.
-    [string] $Only = '',
     # Keep the emitted JavaScript for inspection.
     [switch] $KeepOutput
 )
@@ -41,8 +35,8 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $global:LASTEXITCODE = 0
 
-$project = Join-Path $PSScriptRoot 'Fuaran.Core.Compute.Benchmarks.Node.fsproj'
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
+$project = Join-Path $PSScriptRoot 'Fuaran.Compute.GeometricAlgebra.Benchmarks.fsproj'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $relative = [IO.Path]::GetRelativePath($repoRoot, $PSScriptRoot)
 
 $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -51,7 +45,7 @@ if (-not (Test-Path -LiteralPath $FableFrom -PathType Container)) { throw "-Fabl
 
 # Keyed on this script's location, so two checkouts never wipe each other's output.
 $key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($PSScriptRoot))).Substring(0, 12).ToLowerInvariant()
-$scratch = Join-Path ([IO.Path]::GetTempPath()) "fuaran-compute-bench-node-$key"
+$scratch = Join-Path ([IO.Path]::GetTempPath()) "fuaran-compute-ga-bench-node-$key"
 Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyContinue
 $outDir = Join-Path $scratch $relative
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
@@ -68,15 +62,15 @@ try {
     }
     if ($fableExit -ne 0) {
         foreach ($line in @($fableOutput | ForEach-Object { [string] $_ })) { Write-Host "  $line" }
-        throw "the Fable compile of the node harness failed (exit $fableExit)"
+        throw "the Fable compile of the timing program failed (exit $fableExit)"
     }
 
     $entry = Join-Path $outDir 'Program.js'
     if (-not (Test-Path -LiteralPath $entry)) { throw "no emitted entry point at $entry" }
 
     Write-Host "node $(& $node.Source --version), $Runs measured runs per case"
-    if ($Only) { & $node.Source $entry $Runs $Only } else { & $node.Source $entry $Runs }
-    if ($LASTEXITCODE -ne 0) { throw "the node run of the harness failed (exit $LASTEXITCODE)" }
+    & $node.Source $entry $Runs
+    if ($LASTEXITCODE -ne 0) { throw "the node run of the timing program failed (exit $LASTEXITCODE)" }
 }
 finally {
     if ($KeepOutput) { Write-Host "  kept: $scratch" }

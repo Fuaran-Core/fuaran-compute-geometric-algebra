@@ -16,7 +16,7 @@ namespace Fuaran.Compute.Tests
 //  functions, so the suite evaluates the same cases through the shipped
 //  functions with one internal rule changed and shows a vector fail.
 //
-//  Fable-clean: the node leg (LinearAlgebraNode/) compiles this file and
+//  Fable-clean: the node leg (GeometricAlgebraNode/) compiles this file and
 //  renders the same document under JavaScript, and the suite holds the two
 //  renderings and the committed file equal.
 // ============================================================================

@@ -2198,7 +2198,9 @@ let tests =
 
               let source =
                   File.ReadAllText(
-                      Snapshots.repoFile (Path.Combine("tests", "Fuaran.Core.Compute.Tests", "ConformalTests.fs"))
+                      Snapshots.repoFile (
+                          Path.Combine("tests", "Fuaran.Compute.GeometricAlgebra.Tests", "ConformalTests.fs")
+                      )
                   )
 
               for case in cases do

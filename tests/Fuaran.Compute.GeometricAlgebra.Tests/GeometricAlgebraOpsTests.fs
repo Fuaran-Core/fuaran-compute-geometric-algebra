@@ -50,7 +50,7 @@ let private cellText = ConformalTests.cellText
 let private bitsOf (x: float) : int64 = BitConverter.DoubleToInt64Bits x
 
 let private referenceOf (id: string) : float =
-    ElementaryVectors.references
+    ElementaryReferences.references
     |> List.find (fun (vector, _) -> vector = id)
     |> snd
     |> fun hex -> BitConverter.Int64BitsToDouble(Convert.ToInt64(hex, 16))
@@ -624,7 +624,7 @@ let tests =
               | None -> ()
               | Some d ->
                   failtestf
-                      "%s is stale at line %d:\n  committed: %A\n  rendered:  %A\n  Remedy: dotnet run --project tests/Fuaran.Core.Compute.Tests -- --emit-laws"
+                      "%s is stale at line %d:\n  committed: %A\n  rendered:  %A\n  Remedy: dotnet run --project tests/Fuaran.Compute.GeometricAlgebra.Tests -- --emit-laws"
                       V.fileName
                       d.Line
                       d.Committed
