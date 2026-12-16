@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phase 727 - the node leg of the geometric algebra package: `GeometricAlgebraLaws.laws` and the law
+    vectors (../GeometricAlgebraVectors.fs) under the JavaScript host, and since Phase 731 its op
+    algebra's (../GeometricAlgebraOpsVectors.fs). Not a member of the solution: the suite's
+    GeometricAlgebraNodeTests compiles it with Fable (the version the repository's tool manifest pins)
+    into a scratch directory, runs the emitted GeometricAlgebraNode.js under node, and holds the two
+    documents it prints to the committed conformance/laws/geometric-algebra-laws.json and
+    conformance/laws/geometric-algebra-ops-laws.json byte for byte. Fuaran.Compute.Elementary is
+    compiled from the fable/ sources its package ships (Phase 805).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Phase 805: the float cell the documents render through, and the references they read. -->
+    <Compile Include="..\ElementaryReferences.fs" Link="ElementaryReferences.fs" />
+    <Compile Include="..\GeometricAlgebraVectors.fs" Link="GeometricAlgebraVectors.fs" />
+    <Compile Include="..\GeometricAlgebraOpsVectors.fs" Link="GeometricAlgebraOpsVectors.fs" />
+    <Compile Include="GeometricAlgebraNode.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Fuaran.Compute.GeometricAlgebra\Fuaran.Compute.GeometricAlgebra.fsproj" />
+    <ProjectReference Include="..\..\..\src\Fuaran.Compute.GeometricAlgebraOps\Fuaran.Compute.GeometricAlgebraOps.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+    <!-- The one corpus writer the vector files are rendered through. -->
+    <PackageReference Include="Fuaran.Core.Conformance" />
+    <PackageReference Include="Fuaran.Core.Wire" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The geometric algebra's timing program (Phase 730; DECISIONS.md D89): the general product on the
+    operand shapes the typed functions form, the specialised products beside it, and the typed
+    functions that reach them. A plain timing harness, written to be compiled by Fable and run under
+    node, and runnable on .NET as well: FSharp.Core plus the package's own sources, no timing library,
+    no JavaScript bindings, so the same program is the measurement on both hosts. Carried from the
+    repository these packages were cut from, where it was one family of that repository's node timing
+    program (Phase 805).
+
+    A member of Fuaran.Compute.GeometricAlgebra.slnx so the verify gate's solution build compiles it
+    on .NET; the gate never runs it. run-node.ps1 beside this file compiles it with Fable and runs it.
+    Not packable and never shipped.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <!-- Under Fable the entry project's properties govern the whole transpiled graph. Nullness off,
+         so the program compiles the way a consumer that RUNS under node compiles. -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Sample.fs" />
+    <Compile Include="GeometricAlgebraBench.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebra\Fuaran.Compute.GeometricAlgebra.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+  </ItemGroup>
+</Project>

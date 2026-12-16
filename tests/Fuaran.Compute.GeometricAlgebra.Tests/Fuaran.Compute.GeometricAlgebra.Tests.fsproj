@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The repository root, the UTF-8 child-process reader and the committed conformance/ directory:
+         the infrastructure the law-vector legs read. -->
+    <Compile Include="Snapshots.fs" />
+    <Compile Include="ChildProcess.fs" />
+    <Compile Include="OwnedConformance.fs" />
+    <!-- Phase 805: what these suites read of Fuaran.Compute.Elementary's own vectors, the float cell
+         and three correctly rounded references (Fable-clean; the node leg compiles it). FIRST of the
+         vector files, which render through its cell. -->
+    <Compile Include="ElementaryReferences.fs" />
+    <!-- Phase 727: the geometric algebra vectors (Fable-clean; the node leg under
+         GeometricAlgebraNode/ compiles them). Before GeometricAlgebraNodeTests.fs, whose node leg
+         compares their document. -->
+    <Compile Include="GeometricAlgebraVectors.fs" />
+    <!-- Phase 731: the op algebra's vectors (Fable-clean; the same node leg compiles them). After
+         GeometricAlgebraVectors.fs, whose cells they render through. -->
+    <Compile Include="GeometricAlgebraOpsVectors.fs" />
+    <!-- Phase 727: the suite over Fuaran.Compute.GeometricAlgebra. -->
+    <Compile Include="GeometricAlgebraTests.fs" />
+    <!-- Phase 728: the conformal objects of the same package, and their go-red witnesses. -->
+    <Compile Include="ConformalTests.fs" />
+    <!-- Phase 729: the suite over the versors of Fuaran.Compute.GeometricAlgebra. -->
+    <Compile Include="VersorTests.fs" />
+    <!-- Phase 730: the specialised products of Fuaran.Compute.GeometricAlgebra, held to the general
+         product's bits, and the functions that reach them (DECISIONS.md D89). After VersorTests.fs,
+         whose dispatch it reads. -->
+    <Compile Include="SpecialisedProductTests.fs" />
+    <!-- Phase 731: the suite over Fuaran.Compute.GeometricAlgebraOps. After ConformalTests.fs, whose
+         source census and cell text it reads. -->
+    <Compile Include="GeometricAlgebraOpsTests.fs" />
+    <!-- Phase 805: both packages' laws and documents under node (Fable), held to the committed files. -->
+    <Compile Include="GeometricAlgebraNodeTests.fs" />
+    <Compile Include="LawVectorExport.fs" />
+    <!-- The package roster held to the tree (the README table, the release entry under
+         docs/releases/ for the standing Version, the release tags), and the committed public-surface
+         baseline per package under api/, rendered from IL metadata and classified when it moves. -->
+    <Compile Include="PackageRosterTests.fs" />
+    <Compile Include="PublicSurfaceTests.fs" />
+    <!-- Phase 795: every packable assembly's XML documentation file in this suite's output, and the
+         packaging contract Directory.Build.props states. After PackageRosterTests.fs, whose roster it reads. -->
+    <Compile Include="PackageDocsTests.fs" />
+    <!-- The committed WIRE-surface baseline per wire-bearing package (api/wire/). Reads
+         PublicSurfaceTests.fs and PackageRosterTests.fs, so it follows both. -->
+    <Compile Include="WireSurfaceTests.fs" />
+    <!-- The boundary, held from this side: what each package stands on, by package. After
+         PublicSurfaceTests, whose assembly locator it reuses. -->
+    <Compile Include="ComputeBoundaryTests.fs" />
+    <Compile Include="GateReadsCensusTests.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebra\Fuaran.Compute.GeometricAlgebra.fsproj" />
+    <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebraOps\Fuaran.Compute.GeometricAlgebraOps.fsproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" />
+    <PackageReference Include="Fuaran.Compute.Elementary" />
+    <!-- TEST-ONLY: the norm and the matrix product the conformal and versor suites hold the algebra's
+         own transcriptions to, bit for bit (DECISIONS.md D49 item 4). -->
+    <PackageReference Include="Fuaran.Compute.LinearAlgebra" />
+    <PackageReference Include="Fuaran.Core.Wire" />
+    <PackageReference Include="Fuaran.Core.OpStream" />
+    <!-- TEST-ONLY: the corpus writer the law vectors are rendered through (CorpusFile). -->
+    <PackageReference Include="Fuaran.Core.Conformance" />
+    <PackageReference Include="Expecto" />
+  </ItemGroup>
+</Project>

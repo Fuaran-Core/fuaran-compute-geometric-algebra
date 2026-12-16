@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fuaran.Compute.GeometricAlgebra/Fuaran.Compute.GeometricAlgebra.fsproj" />
+    <Project Path="src/Fuaran.Compute.GeometricAlgebraOps/Fuaran.Compute.GeometricAlgebraOps.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fuaran.Compute.GeometricAlgebra.Tests/Fuaran.Compute.GeometricAlgebra.Tests.fsproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Fuaran.Compute.GeometricAlgebra.Benchmarks/Fuaran.Compute.GeometricAlgebra.Benchmarks.fsproj" />
+  </Folder>
+</Solution>
