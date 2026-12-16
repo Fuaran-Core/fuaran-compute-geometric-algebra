@@ -1,0 +1,30 @@
+<Project>
+  <PropertyGroup>
+    <!-- ONE property for every Fuaran.Core package this repository pins: they are produced by one
+         repository at one version, so one number is the only honest way to name them. Raise it in
+         one edit, and only to a version the public registry serves. -->
+    <FuaranCoreVersion>0.48.0</FuaranCoreVersion>
+    <!-- ONE property for every package of the pinned-numerics repository (fuaran-compute-math) this
+         repository pins, for the same reason. The packages ship Fuaran.Compute.Elementary alone; the
+         solvers it stands on arrive with it, at the version its own package names. The suite also
+         reads Fuaran.Compute.LinearAlgebra. -->
+    <FuaranComputeMathVersion>0.55.0</FuaranComputeMathVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="FSharp.Core" Version="10.1.300" />
+    <!-- The pinned sine, cosine and arc tangent a rotor, a screw and a logarithm are built from.
+         Fuaran.Compute.GeometricAlgebra stands on it, and nothing else here does. -->
+    <PackageVersion Include="Fuaran.Compute.Elementary" Version="$(FuaranComputeMathVersion)" />
+    <!-- TEST-ONLY: the norm and the matrix product the suite holds the algebra's own transcriptions
+         to, bit for bit. -->
+    <PackageVersion Include="Fuaran.Compute.LinearAlgebra" Version="$(FuaranComputeMathVersion)" />
+    <!-- The substrate, by package. Fuaran.Compute.GeometricAlgebraOps stands on the wire and the op
+         stream, and nothing in src/ stands on anything else of it (the boundary test in tests/ holds
+         that). -->
+    <PackageVersion Include="Fuaran.Core.Wire" Version="$(FuaranCoreVersion)" />
+    <PackageVersion Include="Fuaran.Core.OpStream" Version="$(FuaranCoreVersion)" />
+    <!-- TEST-ONLY: the corpus writer the law vectors are rendered through (CorpusFile). -->
+    <PackageVersion Include="Fuaran.Core.Conformance" Version="$(FuaranCoreVersion)" />
+    <PackageVersion Include="Expecto" Version="9.0.4" />
+  </ItemGroup>
+</Project>
