@@ -1425,7 +1425,7 @@ module internal AlgebraCards =
 
     /// A dilator applied to a round: the factor enters the bound, and a shrunk image keeps its distance.
     let private farDilated =
-        "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance, and a dilation adds its own: a conformal point holds half its squared distance from the origin, so the image's squared radius is off by up to about 1e-15 × max(1, s²) × D², s the factor and D the round's distance from the origin before the dilation; dilated about a point other than its centre by a factor above about 5, by up to about 2e-16 × s³ × D² (measured to s = 1000). The radius to compare with D is the image's: a factor below one about the round's centre keeps D and shrinks the radius, so it can lose a round that was not lost (a unit sphere at D = 1e7 shrunk by 0.01 can have its squared radius off by more than itself). "
+        "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance, and a dilation adds its own: a conformal point holds half its squared distance from the origin, so with E the larger of the round's distance from the origin and its distance from the dilation's centre, and s the factor, the image's squared radius is off by up to about 2e-15 × max(1, s²) × E² for s up to 5, and up to about 3e-16 × s³ × E² for s above 5 (measured for factors from 0.001 to 1000, with the centre at the round, at the origin, near it, opposite the round, and 3 and 30 times its distance away). The radius to compare with E is the image's: a factor below one about the round's centre keeps E and shrinks the radius, so it can lose a round that was not lost (a unit sphere at a distance of 1e7 shrunk by 0.01 can have its squared radius off by more than itself). "
         + farRemedy
 
     /// A round formed as a product of points or of rounds.
@@ -1450,7 +1450,7 @@ module internal AlgebraCards =
         "a round whose radius is below about 1e-7 of its distance D from the origin, unless a nearby origin is first subtracted from its coordinates: its squared radius is off by up to about 1e-15 × D², a tenth of it or more"
 
     let private farNotDilated =
-        "a dilation whose image has a radius below about 1e-7 of its distance D from the origin, as a factor below one about the round's centre can leave it, or a factor above about 5 about another point, unless a nearby origin is first subtracted from the coordinates: the image's squared radius is off by up to about 1e-15 × max(1, s²) × D², a tenth of it or more, and by up to about 2e-16 × s³ × D² for the large factor"
+        "a dilation whose image has a radius below about 1e-7 of E, the larger of the round's distance from the origin and its distance from the dilation's centre, as a factor below one can leave it, unless a nearby origin is first subtracted from the coordinates: the image's squared radius is off by up to about 2e-15 × max(1, s²) × E² for a factor s up to 5, and up to about 3e-16 × s³ × E² above 5"
 
     let private farNotThrough =
         "points far from the origin compared with their spacing (beyond about 1e4 for points about 1 apart), unless a nearby origin is first subtracted from their coordinates: the round's squared radius is off by about 1e-16 × D³ or more"

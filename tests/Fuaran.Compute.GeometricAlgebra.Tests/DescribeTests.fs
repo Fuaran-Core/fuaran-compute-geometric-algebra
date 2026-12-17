@@ -1453,8 +1453,9 @@ module DescribeTests =
                   "a dilation far from the origin: the factor's bound on the pair, the circle and the sphere, both ways"
               <| fun _ ->
                   for op in [ "Dilator.applyToPointPair"; "Dilator.applyToCircle"; "Dilator.applyToSphere" ] do
-                      stated op "off by up to about 1e-15 × max(1, s²) × D²"
-                      stated op "The radius to compare with D is the image's"
+                      stated op "off by up to about 2e-15 × max(1, s²) × E² for s up to 5"
+                      stated op "up to about 3e-16 × s³ × E² for s above 5"
+                      stated op "The radius to compare with E is the image's"
 
                   /// The squared radius of the unit round's image under a dilation by `s` about `about f`.
                   let shapes: (string * (Fuaran.Compute.VectorAlgebra.Vec3 -> float -> Far -> float)) list =
@@ -1476,7 +1477,7 @@ module DescribeTests =
                       let aboutCentre s (f: Far) = abs (image f.C s f - s * s)
                       let aboutOrigin s (f: Far) = abs (image origin s f - s * s)
 
-                      // About its own centre: up to about 1e-15 × max(1, s²) × D², for a factor below one too.
+                      // About its own centre E is D: within 1e-15 × max(1, s²) × D², for a factor below one too.
                       for s in [ 0.01; 0.1; 2.0 ] do
                           for d in [ 1e3; 1e7 ] do
                               Expect.isLessThanOrEqual
@@ -1484,7 +1485,7 @@ module DescribeTests =
                                   (1e-15 * max 1.0 (s * s) * d * d)
                                   (sprintf "%s: s = %g about its centre at D = %g" shape s d)
 
-                      // The image's radius is what D is compared with: shrunk where it stands, a round is lost.
+                      // The image's radius is what E is compared with: shrunk where it stands, a round is lost.
                       Expect.isLessThanOrEqual
                           (worstAt 1e3 (aboutCentre 0.01) / 1e-4)
                           1e-4
@@ -1500,7 +1501,7 @@ module DescribeTests =
                           1e-3
                           (sprintf "%s: shrunk by 0.1 at D = 1e7, the loss is real" shape)
 
-                      // About a distant point, a large factor adds more: up to about 2e-16 × s³ × D².
+                      // About the origin E is D, and a large factor adds more: up to about 3e-16 × s³ × E².
                       Expect.isLessThanOrEqual
                           (worstAt 1e3 (aboutOrigin 2.0))
                           (1e-15 * 4.0 * 1e6)
@@ -1508,13 +1509,36 @@ module DescribeTests =
 
                       Expect.isLessThanOrEqual
                           (worstAt 1e3 (aboutOrigin 100.0))
-                          (4e-16 * 1e6 * 1e6)
-                          (sprintf "%s: s = 100 about the origin, within about 2e-16 × s³ × D²" shape)
+                          (3e-16 * 1e6 * 1e6)
+                          (sprintf "%s: s = 100 about the origin, within 3e-16 × s³ × E²" shape)
 
                       Expect.isGreaterThan
                           (worstAt 1e3 (aboutOrigin 100.0))
                           (1e-15 * 1e4 * 1e6)
                           (sprintf "%s: s = 100 about the origin, beyond 1e-15 × s² × D²" shape)
+
+                      // About a point well away from both the round and the origin, three times its distance from
+                      // the origin, E is its distance from that point: the bounds hold against E, and the loss is
+                      // real.
+                      let away s (f: Far) =
+                          let d = sqrt (dot f.C f.C)
+                          let q = vec (3.0 * d * f.E2.X, 3.0 * d * f.E2.Y, 3.0 * d * f.E2.Z)
+                          let e = max d (sqrt (dot (minus f.C q) (minus f.C q)))
+                          abs (image q s f - s * s), e
+
+                      for s, bound in [ 0.1, 2e-15; 10.0, 3e-16 * 1e3 ] do
+                          for d in [ 1e3; 1e6 ] do
+                              Expect.isLessThanOrEqual
+                                  (worstAt d (fun f ->
+                                      let err, e = away s f
+                                      err / (bound * e * e)))
+                                  1.0
+                                  (sprintf "%s: s = %g about a point 3D away at D = %g, within the bound in E" shape s d)
+
+                          Expect.isGreaterThan
+                              (worstAt 1e6 (away s >> fst))
+                              1e-4
+                              (sprintf "%s: s = %g about a point 3D away at D = 1e6, the loss is real" shape s)
 
               testCase "a round formed as a product loses its radius faster, on every card that states it"
               <| fun _ ->
