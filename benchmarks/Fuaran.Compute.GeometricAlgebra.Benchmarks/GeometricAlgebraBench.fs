@@ -168,6 +168,41 @@ let private cases (o: Operands) (n: int) : (string * (unit -> float)) list =
           | Ok x -> x
           | Error _ -> 0.0) ]
 
+/// What a refused call adds to a checksum: nothing, so a case times the call and never a throw.
+let private okOr (f: 'T -> float) (r: Result<'T, 'E>) : float =
+    match r with
+    | Ok x -> f x
+    | Error _ -> 0.0
+
+/// compute#10: the functions whose arguments and answers are points, directions and matrices, timed
+/// through their published signatures. The values they take are built before the clock starts.
+let private surface (o: Operands) (n: int) : (string * (unit -> float)) list =
+    let d = Draw 10
+
+    let triple () =
+        d.Range -10.0 10.0, d.Range -10.0 10.0, d.Range -10.0 10.0
+
+    let points = Array.init n (fun _ -> triple ())
+
+    let directions =
+        Array.init n (fun _ -> d.Range -1.0 1.0, d.Range -1.0 1.0, d.Range 0.25 1.0)
+
+    let angles = Array.init n (fun _ -> d.Range -3.0 3.0)
+    let matrices = o.Motors |> Array.map (Motor.toMatrix >> orFail "a motor's matrix")
+    let first (x: float, _: float, _: float) = x
+
+    [ "surface: Point.up", pass n (fun k -> Point.up points[k] |> okOr _.E1)
+      "surface: Point.coordinates", pass n (fun k -> Point.coordinates o.Points[k] |> okOr first)
+      "surface: Line.ofPointDirection",
+      pass n (fun k -> Line.ofPointDirection points[k] directions[k] |> okOr _.N0E1NInf)
+      "surface: Sphere.ofCentreRadius", pass n (fun k -> Sphere.ofCentreRadius points[k] 2.0 |> okOr _.N0E1E2E3)
+      "surface: Rotor.ofAxisAngle", pass n (fun k -> Rotor.ofAxisAngle directions[k] angles[k] |> okOr _.Scalar)
+      "surface: Translator.ofVector", pass n (fun k -> Translator.ofVector points[k] |> okOr _.E1NInf)
+      "surface: Motor.ofScrew", pass n (fun k -> Motor.ofScrew points[k] directions[k] angles[k] 0.5 |> okOr _.Scalar)
+      "surface: Motor.log", pass n (fun k -> Motor.log o.Motors[k] |> okOr (snd >> first))
+      "surface: Motor.toMatrix", pass n (fun k -> Motor.toMatrix o.Motors[k] |> okOr (fun m -> m[12]))
+      "surface: Motor.ofMatrix", pass n (fun k -> Motor.ofMatrix 1e-12 matrices[k] |> okOr (fst >> _.Scalar)) ]
+
 /// Times every case over a sample of 1,000 operands of each type and prints one table.
 let run (runs: int) : unit =
     let n = 1000
@@ -179,6 +214,6 @@ let run (runs: int) : unit =
     printfn "| case | median ns per call | least | greatest | checksum |"
     printfn "|---|---:|---:|---:|---:|"
 
-    for name, f in cases o n do
+    for name, f in cases o n @ surface o n do
         let median, least, greatest, check = timed runs n f
         printfn "| %s | %.1f | %.1f | %.1f | %s |" name median least greatest (hex check)
