@@ -1419,11 +1419,14 @@ module internal AlgebraCards =
         "The centre is read back to ordinary rounding: only the radius is lost."
 
     /// A versor applied to a round.
-    let private farApplied (bound: string) =
-        sprintf
-            "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance: a conformal point holds half its squared distance from the origin, so the image's squared radius is off by up to about %s, D the larger of the round's distances from the origin before and after (for a unit sphere, up to about 1e-9 at D = 1e3 and 0.1 at D = 1e7). %s"
-            bound
-            farRemedy
+    let private farApplied =
+        "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance: a conformal point holds half its squared distance from the origin, so the image's squared radius is off by up to about 1e-15 × D², D the larger of the round's distances from the origin before and after (for a unit sphere, up to about 1e-9 at D = 1e3 and 0.1 at D = 1e7). "
+        + farRemedy
+
+    /// A dilator applied to a round: the factor enters the bound, and a shrunk image keeps its distance.
+    let private farDilated =
+        "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance, and a dilation adds its own: a conformal point holds half its squared distance from the origin, so the image's squared radius is off by up to about 1e-15 × max(1, s²) × D², s the factor and D the round's distance from the origin before the dilation; dilated about a point other than its centre by a factor above about 5, by up to about 2e-16 × s³ × D² (measured to s = 1000). The radius to compare with D is the image's: a factor below one about the round's centre keeps D and shrinks the radius, so it can lose a round that was not lost (a unit sphere at D = 1e7 shrunk by 0.01 can have its squared radius off by more than itself). "
+        + farRemedy
 
     /// A round formed as a product of points or of rounds.
     let private farThrough =
@@ -1445,6 +1448,9 @@ module internal AlgebraCards =
 
     let private farNotRound =
         "a round whose radius is below about 1e-7 of its distance D from the origin, unless a nearby origin is first subtracted from its coordinates: its squared radius is off by up to about 1e-15 × D², a tenth of it or more"
+
+    let private farNotDilated =
+        "a dilation whose image has a radius below about 1e-7 of its distance D from the origin, as a factor below one about the round's centre can leave it, or a factor above about 5 about another point, unless a nearby origin is first subtracted from the coordinates: the image's squared radius is off by up to about 1e-15 × max(1, s²) × D², a tenth of it or more, and by up to about 2e-16 × s³ × D² for the large factor"
 
     let private farNotThrough =
         "points far from the origin compared with their spacing (beyond about 1e4 for points about 1 apart), unless a nearby origin is first subtracted from their coordinates: the round's squared radius is off by about 1e-16 × D³ or more"
@@ -1474,14 +1480,13 @@ module internal AlgebraCards =
                 "Sphere.power"
                 "Sphere.side" ] -> o, ([ farRound ], farNotRound)
           for v in [ "Rotor"; "Translator"; "Motor"; "Dilator"; "Reflection" ] do
-              let bound =
+              let rule, notFor =
                   if v = "Dilator" then
-                      "1e-15 × s² × D², s the factor"
+                      farDilated, farNotDilated
                   else
-                      "1e-15 × D²"
+                      farApplied, farNotRound
 
-              for o in [ "applyToPointPair"; "applyToCircle"; "applyToSphere" ] ->
-                  v + "." + o, ([ farApplied bound ], farNotRound)
+              for o in [ "applyToPointPair"; "applyToCircle"; "applyToSphere" ] -> v + "." + o, ([ rule ], notFor)
           for o in [ "Circle.through"; "Sphere.through"; "Sphere.meet" ] -> o, ([ farThrough ], farNotThrough)
           for o in [ "Blade.join"; "Blade.meet"; "Blade.meetWithin" ] -> o, ([ farBlade ], farNotThrough) ]
         @ [ "PointPair.through", ([ farThrough; farPairCentre ], farNotThrough)

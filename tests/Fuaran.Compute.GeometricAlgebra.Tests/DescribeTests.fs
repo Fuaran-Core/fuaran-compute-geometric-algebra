@@ -1449,6 +1449,73 @@ module DescribeTests =
                       (farApplications |> List.map (fst >> idOf) |> Set.ofList)
                       "every card that states it is pinned here"
 
+              testCase
+                  "a dilation far from the origin: the factor's bound on the pair, the circle and the sphere, both ways"
+              <| fun _ ->
+                  for op in [ "Dilator.applyToPointPair"; "Dilator.applyToCircle"; "Dilator.applyToSphere" ] do
+                      stated op "off by up to about 1e-15 × max(1, s²) × D²"
+                      stated op "The radius to compare with D is the image's"
+
+                  /// The squared radius of the unit round's image under a dilation by `s` about `about f`.
+                  let shapes: (string * (Fuaran.Compute.VectorAlgebra.Vec3 -> float -> Far -> float)) list =
+                      let by (about: Fuaran.Compute.VectorAlgebra.Vec3) s = get (Dilator.ofCentreFactor about s)
+
+                      [ "pair",
+                        (fun about s f ->
+                            get (PointPair.squaredRadius (Dilator.applyToPointPair (by about s) (unitPair f))))
+                        "circle",
+                        (fun about s f ->
+                            get (Circle.squaredRadius (Dilator.applyToCircle (by about s) (unitCircle f))))
+                        "sphere",
+                        (fun about s f ->
+                            get (Sphere.squaredRadius (Dilator.applyToSphere (by about s) (unitSphere f)))) ]
+
+                  let origin = vec (0.0, 0.0, 0.0)
+
+                  for shape, image in shapes do
+                      let aboutCentre s (f: Far) = abs (image f.C s f - s * s)
+                      let aboutOrigin s (f: Far) = abs (image origin s f - s * s)
+
+                      // About its own centre: up to about 1e-15 × max(1, s²) × D², for a factor below one too.
+                      for s in [ 0.01; 0.1; 2.0 ] do
+                          for d in [ 1e3; 1e7 ] do
+                              Expect.isLessThanOrEqual
+                                  (worstAt d (aboutCentre s))
+                                  (1e-15 * max 1.0 (s * s) * d * d)
+                                  (sprintf "%s: s = %g about its centre at D = %g" shape s d)
+
+                      // The image's radius is what D is compared with: shrunk where it stands, a round is lost.
+                      Expect.isLessThanOrEqual
+                          (worstAt 1e3 (aboutCentre 0.01) / 1e-4)
+                          1e-4
+                          (sprintf "%s: shrunk by 0.01 at D = 1e3, still accurate" shape)
+
+                      Expect.isGreaterThan
+                          (worstAt 1e7 (aboutCentre 0.01) / 1e-4)
+                          1.0
+                          (sprintf "%s: shrunk by 0.01 at D = 1e7, off by more than itself" shape)
+
+                      Expect.isGreaterThan
+                          (worstAt 1e7 (aboutCentre 0.1))
+                          1e-3
+                          (sprintf "%s: shrunk by 0.1 at D = 1e7, the loss is real" shape)
+
+                      // About a distant point, a large factor adds more: up to about 2e-16 × s³ × D².
+                      Expect.isLessThanOrEqual
+                          (worstAt 1e3 (aboutOrigin 2.0))
+                          (1e-15 * 4.0 * 1e6)
+                          (sprintf "%s: s = 2 about the origin, within 1e-15 × s² × D²" shape)
+
+                      Expect.isLessThanOrEqual
+                          (worstAt 1e3 (aboutOrigin 100.0))
+                          (4e-16 * 1e6 * 1e6)
+                          (sprintf "%s: s = 100 about the origin, within about 2e-16 × s³ × D²" shape)
+
+                      Expect.isGreaterThan
+                          (worstAt 1e3 (aboutOrigin 100.0))
+                          (1e-15 * 1e4 * 1e6)
+                          (sprintf "%s: s = 100 about the origin, beyond 1e-15 × s² × D²" shape)
+
               testCase "a round formed as a product loses its radius faster, on every card that states it"
               <| fun _ ->
                   let through = "Far from the origin this round loses its radius faster"
