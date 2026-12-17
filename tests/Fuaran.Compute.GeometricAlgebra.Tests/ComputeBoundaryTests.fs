@@ -1,12 +1,15 @@
 /// The boundary of this repository's packages, held from this side (Phase 805, carried from the
 /// Fuaran.Core.Compute repository's own test of the same name, Phases 727, 729 and 731).
 ///
-/// The two packages here stand on exactly three packages from outside, each taken by PACKAGE and never
+/// The three packages here stand on exactly five packages from outside, each taken by PACKAGE and never
 /// by project: `Fuaran.Compute.Elementary` (the pinned sine, cosine and arc tangent a rotor, a screw and
-/// a logarithm are built from), taken by the algebra alone, and `Fuaran.Core.Wire` and
-/// `Fuaran.Core.OpStream` (the canonical codec and the stream witness), taken by the op package alone.
-/// Anything more, the dataframe layer above all, is a design question for a seam, not a line to add to
-/// a project file.
+/// a logarithm are built from) and `Fuaran.Compute.VectorAlgebra` (the `Vec3` and `Mat4` the public
+/// functions take and answer, compute#10), taken by the algebra; `Fuaran.Core.Wire` and
+/// `Fuaran.Core.OpStream` (the canonical codec and the stream witness), taken by the op package alone;
+/// and `Fuaran.Compute.Describe` (the method card, its derivation and the roster law), taken by the
+/// card package alone. Nothing here takes `Fuaran.Compute.LinearAlgebra`: a caller converts a `Mat4` to
+/// its `Matrix` (D1000010.1). Anything more, the dataframe layer above all, is a design question for a
+/// seam, not a line to add to a project file.
 ///
 /// Two readings, because each misses what the other sees:
 ///
@@ -27,6 +30,7 @@ open Expecto
 
 let private algebra = "Fuaran.Compute.GeometricAlgebra"
 let private ops = "Fuaran.Compute.GeometricAlgebraOps"
+let private describe = "Fuaran.Compute.GeometricAlgebra.Describe"
 
 /// The assemblies this repository produces, in the order of the package graph.
 let compute: Set<string> =
@@ -35,22 +39,37 @@ let compute: Set<string> =
           algebra
           // Phase 731: the geometric op algebra, above the algebra; it takes the op-stream and the wire,
           // and is the only package here that takes the op-stream.
-          ops ]
+          ops
+          // compute#10: the method cards of both packages, above both; nothing here takes it.
+          describe ]
 
 /// What each project here may name: `(packages, projects)`. FSharp.Core is every project's.
 /// (DECISIONS.md D85 item 9; the algebra referenced FSharp.Core alone until Phase 729 added Elementary.)
 let allowed: Map<string, Set<string> * Set<string>> =
     Map.ofList
-        [ algebra, (set [ "FSharp.Core"; "Fuaran.Compute.Elementary" ], Set.empty)
-          ops, (set [ "FSharp.Core"; "Fuaran.Core.OpStream"; "Fuaran.Core.Wire" ], set [ algebra ]) ]
+        [ algebra, (set [ "FSharp.Core"; "Fuaran.Compute.Elementary"; "Fuaran.Compute.VectorAlgebra" ], Set.empty)
+          ops, (set [ "FSharp.Core"; "Fuaran.Core.OpStream"; "Fuaran.Core.Wire" ], set [ algebra ])
+          describe, (set [ "FSharp.Core"; "Fuaran.Compute.Describe" ], set [ algebra; ops ]) ]
 
 /// The `Fuaran.*` assemblies each built assembly may reference. Beside the packages its project names:
 /// the solvers, Elementary's own reference, under the algebra; and `Fuaran.Core.Text`, the kernel the
-/// wire and the op-stream stand on, under the op package.
+/// wire and the op-stream stand on, and `Fuaran.Compute.VectorAlgebra`, whose `Vec3` the ops carry and
+/// which arrives through the algebra, under the op package.
 let allowedAssemblies: Map<string, Set<string>> =
     Map.ofList
-        [ algebra, set [ "Fuaran.Compute.Elementary"; "Fuaran.Compute.Solvers" ]
-          ops, set [ algebra; "Fuaran.Core.OpStream"; "Fuaran.Core.Text"; "Fuaran.Core.Wire" ] ]
+        [ algebra,
+          set
+              [ "Fuaran.Compute.Elementary"
+                "Fuaran.Compute.Solvers"
+                "Fuaran.Compute.VectorAlgebra" ]
+          ops,
+          set
+              [ algebra
+                "Fuaran.Compute.VectorAlgebra"
+                "Fuaran.Core.OpStream"
+                "Fuaran.Core.Text"
+                "Fuaran.Core.Wire" ]
+          describe, set [ algebra; ops; "Fuaran.Compute.Describe" ] ]
 
 // ---------------------------------------------------------------------------
 //  the pure rules, so each has a go-red
@@ -154,8 +173,9 @@ let tests =
           <| fun _ ->
               let clean =
                   Map.ofList
-                      [ algebra, ([ "FSharp.Core"; "Fuaran.Compute.Elementary" ], [])
-                        ops, ([ "FSharp.Core"; "Fuaran.Core.OpStream"; "Fuaran.Core.Wire" ], [ algebra ]) ]
+                      [ algebra, ([ "FSharp.Core"; "Fuaran.Compute.Elementary"; "Fuaran.Compute.VectorAlgebra" ], [])
+                        ops, ([ "FSharp.Core"; "Fuaran.Core.OpStream"; "Fuaran.Core.Wire" ], [ algebra ])
+                        describe, ([ "FSharp.Core"; "Fuaran.Compute.Describe" ], [ algebra; ops ]) ]
 
               Expect.isEmpty (violations clean) "a clean graph breaks nothing"
 
@@ -164,6 +184,7 @@ let tests =
                     "Fuaran.Core.Tree"
                     "Fuaran.Compute.DataFrame"
                     "Fuaran.Compute.LinearAlgebra"
+                    "Fuaran.Compute.Describe"
                     "Acme.Internal" ] do
                   Expect.equal
                       (violations (clean |> Map.add algebra ([ "FSharp.Core"; package ], [])))
@@ -192,6 +213,21 @@ let tests =
                   ))
                   [ ops, "project Fuaran.Compute.DataFrame" ]
                   "a project that is not one of this repository's is a violation"
+
+              Expect.equal
+                  (violations (clean |> Map.add algebra ([ "FSharp.Core" ], [ describe ])))
+                  [ algebra, "project " + describe ]
+                  "the card package under the algebra is a violation"
+
+              Expect.equal
+                  (violations (
+                      clean
+                      |> Map.add
+                          describe
+                          ([ "FSharp.Core"; "Fuaran.Compute.Describe"; "Fuaran.Compute.LinearAlgebra" ], [])
+                  ))
+                  [ describe, "package Fuaran.Compute.LinearAlgebra" ]
+                  "the card package takes the card format alone"
 
           testCase "the assembly rule goes red on a transitive assembly and stays quiet on the rest"
           <| fun _ ->
@@ -252,23 +288,31 @@ let tests =
 
           // Phase 727 (DECISIONS.md D85 item 9): the algebra package referenced FSharp.Core alone.
           // Since Phase 729 it references Elementary beside it, for `sinCos` and `atan2`, which brings
-          // the solvers, Elementary's own reference; since Phase 805 by package. It never takes a
-          // substrate package, so no tree, op-stream, ops, validator, column or wire package, and never
-          // LinearAlgebra, the dataframe, the regression, the distributions or the op package.
-          testCase "the geometric algebra references Elementary and the solvers alone, by project and by assembly"
+          // the solvers, Elementary's own reference; since Phase 805 by package; since compute#10
+          // VectorAlgebra, whose `Vec3` and `Mat4` its public functions take and answer (D1000010.1). It
+          // never takes a substrate package, so no tree, op-stream, ops, validator, column or wire
+          // package, and never LinearAlgebra, the dataframe, the regression, the distributions or the op
+          // package.
+          testCase
+              "the geometric algebra references Elementary, VectorAlgebra and the solvers alone, by project and by assembly"
           <| fun _ ->
               let projects = projectReferences ()
 
               Expect.equal
                   (Map.tryFind algebra allowedAssemblies)
-                  (Some(set [ "Fuaran.Compute.Elementary"; "Fuaran.Compute.Solvers" ]))
-                  "the algebra is held to Elementary and the solvers below it"
+                  (Some(
+                      set
+                          [ "Fuaran.Compute.Elementary"
+                            "Fuaran.Compute.Solvers"
+                            "Fuaran.Compute.VectorAlgebra" ]
+                  ))
+                  "the algebra is held to Elementary, VectorAlgebra and the solvers below them"
 
               Expect.equal
                   (Map.tryFind algebra projects
                    |> Option.map (fun (packages, refs) -> List.sort packages, refs))
-                  (Some([ "FSharp.Core"; "Fuaran.Compute.Elementary" ], []))
-                  "the algebra's project names FSharp.Core and Elementary, by package, and nothing else"
+                  (Some([ "FSharp.Core"; "Fuaran.Compute.Elementary"; "Fuaran.Compute.VectorAlgebra" ], []))
+                  "the algebra's project names FSharp.Core, Elementary and VectorAlgebra, by package, and nothing else"
 
               let refs =
                   match builtAssembly algebra with
@@ -279,9 +323,15 @@ let tests =
 
               Expect.contains refs "Fuaran.Compute.Elementary" "the algebra's assembly references Elementary"
 
+              Expect.contains refs "Fuaran.Compute.VectorAlgebra" "the algebra's assembly references VectorAlgebra"
+
+              Expect.isFalse
+                  (List.contains "Fuaran.Compute.LinearAlgebra" refs)
+                  "the algebra's assembly does not reference LinearAlgebra (D1000010.1)"
+
               Expect.isEmpty
                   (assemblyViolations (Map.ofList [ algebra, refs ]))
-                  "the algebra's assembly references no Fuaran assembly but Elementary and the solvers"
+                  "the algebra's assembly references no Fuaran assembly but Elementary, VectorAlgebra and the solvers"
 
               // The rule reads the algebra: each reference the record rules out is a violation.
               let withProject (packages: string list) (projectRefs: string list) =
@@ -339,7 +389,10 @@ let tests =
                   projects
                   |> Map.filter (fun name _ -> name.StartsWith "Fuaran.Compute.Geometric")
 
-              Expect.equal (Map.count geometric) 2 "two geometric packages: the algebra and the op package"
+              Expect.equal
+                  (Map.count geometric)
+                  3
+                  "three geometric packages: the algebra, the op package and the card package"
 
               Expect.equal
                   (geometric
@@ -358,13 +411,15 @@ let tests =
 
               // EXACT, not "at least": the built assembly references these and nothing else. The four the
               // project names; `Fuaran.Core.Text`, the kernel the wire and the op-stream stand on, which the
-              // compiler writes because a type the codec and the witness use is defined there; and
+              // compiler writes because a type the codec and the witness use is defined there;
+              // `Fuaran.Compute.VectorAlgebra`, whose `Vec3` the ops carry (compute#10); and
               // `System.Runtime` and `netstandard`, the framework and FSharp.Core's own target, which every
               // assembly here references.
               let expected =
                   set
                       [ "FSharp.Core"
                         algebra
+                        "Fuaran.Compute.VectorAlgebra"
                         "Fuaran.Core.OpStream"
                         "Fuaran.Core.Text"
                         "Fuaran.Core.Wire"
@@ -393,4 +448,36 @@ let tests =
                   (List.contains "Fuaran.Core.OpStream" (refs algebra))
                   "by assembly, the algebra does not take the op-stream"
 
-              Expect.isFalse (List.contains ops (refs algebra)) "by assembly, the algebra does not take the op package" ]
+              Expect.isFalse (List.contains ops (refs algebra)) "by assembly, the algebra does not take the op package"
+
+          // compute#10 (D1000010.1): the card package takes the published card format, by package, and the
+          // two packages it describes, by project; nothing here takes it, and it takes nothing else.
+          testCase "the card package takes the card format and the two packages it describes, and nothing takes it"
+          <| fun _ ->
+              let projects = projectReferences ()
+
+              Expect.equal
+                  (Map.tryFind describe projects
+                   |> Option.map (fun (packages, refs) -> List.sort packages, List.sort refs))
+                  (Some([ "FSharp.Core"; "Fuaran.Compute.Describe" ], [ algebra; ops ]))
+                  "the card package's project names the card format by package and the two packages by project"
+
+              Expect.isEmpty
+                  (projects
+                   |> Map.filter (fun _ (_, refs) -> List.contains describe refs)
+                   |> Map.toList
+                   |> List.map fst)
+                  "no package here takes the card package"
+
+              let refs =
+                  match builtAssembly describe with
+                  | Ok dll -> referencedAssemblies dll
+                  | Error e -> failtestf "%s" e
+
+              Expect.isEmpty (assemblyViolations (Map.ofList [ describe, refs ])) "the assembly rule admits it"
+              Expect.contains refs "Fuaran.Compute.Describe" "the card package's assembly references the card format"
+
+              Expect.equal
+                  (assemblyViolations (Map.ofList [ describe, "Fuaran.Compute.LinearAlgebra" :: refs ]))
+                  [ describe, "Fuaran.Compute.LinearAlgebra" ]
+                  "another Fuaran assembly under the card package is a violation" ]

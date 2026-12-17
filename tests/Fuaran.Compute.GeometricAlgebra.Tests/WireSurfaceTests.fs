@@ -99,7 +99,10 @@ let internal roots: WireRoot list =
 let internal notWire: (string * string) list =
     [ // Phase 727: a multivector and its products; no coefficient is encoded (DECISIONS.md D85 item 10).
       "Fuaran.Compute.GeometricAlgebra",
-      "a multivector and its products; a coefficient codec is ruled out, so no type it publishes travels on a wire, and its law vectors are pinned by their own emission test (`--emit-laws`)" ]
+      "a multivector and its products; a coefficient codec is ruled out, so no type it publishes travels on a wire, and its law vectors are pinned by their own emission test (`--emit-laws`)"
+      // compute#10: the method cards of both packages (D1000010.1).
+      "Fuaran.Compute.GeometricAlgebra.Describe",
+      "its one document is the method cards, written by the published card format's own encoder and pinned byte for byte, with the format's schemas, under `conformance/cards/` by the `Method cards` family; it defines no wire of its own" ]
 
 // ---- the baseline ---------------------------------------------------------
 

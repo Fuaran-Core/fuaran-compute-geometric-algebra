@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Fuaran.Compute.GeometricAlgebra/Fuaran.Compute.GeometricAlgebra.fsproj" />
     <Project Path="src/Fuaran.Compute.GeometricAlgebraOps/Fuaran.Compute.GeometricAlgebraOps.fsproj" />
+    <Project Path="src/Fuaran.Compute.GeometricAlgebra.Describe/Fuaran.Compute.GeometricAlgebra.Describe.fsproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Fuaran.Compute.GeometricAlgebra.Tests/Fuaran.Compute.GeometricAlgebra.Tests.fsproj" />

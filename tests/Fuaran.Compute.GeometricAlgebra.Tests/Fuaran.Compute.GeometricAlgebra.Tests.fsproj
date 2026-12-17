@@ -37,6 +37,9 @@
     <Compile Include="GeometricAlgebraOpsTests.fs" />
     <!-- Phase 805: both packages' laws and documents under node (Fable), held to the committed files. -->
     <Compile Include="GeometricAlgebraNodeTests.fs" />
+    <!-- compute#10: the method cards of both packages (D1000010.1). Before LawVectorExport.fs, which
+         writes the exported cards beside the law vectors. -->
+    <Compile Include="DescribeTests.fs" />
     <Compile Include="LawVectorExport.fs" />
     <!-- The package roster held to the tree (the README table, the release entry under
          docs/releases/ for the standing Version, the release tags), and the committed public-surface
@@ -58,6 +61,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebra\Fuaran.Compute.GeometricAlgebra.fsproj" />
     <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebraOps\Fuaran.Compute.GeometricAlgebraOps.fsproj" />
+    <!-- compute#10: the method cards of both packages, held to the pinned card schemas, the format's
+         rules and the roster law. -->
+    <ProjectReference Include="..\..\src\Fuaran.Compute.GeometricAlgebra.Describe\Fuaran.Compute.GeometricAlgebra.Describe.fsproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Core" />

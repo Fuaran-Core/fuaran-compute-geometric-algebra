@@ -47,6 +47,15 @@ CORE_APPROVE_WIRE=1 dotnet run --project tests/Fuaran.Compute.GeometricAlgebra.T
 Each rewrites EVERY drifted baseline, not only the one you were looking at: stage the baselines you
 meant to move by name.
 
+## Method cards
+
+`Fuaran.Compute.GeometricAlgebra.Describe` ships at the one `<Version>` like the other two, and its public surface is
+held by the same baselines. Each card it publishes carries a version of its own beside a definition hash, and a card
+whose definition moves raises that version before the committed
+[`conformance/cards/geometric-algebra-cards.json`](conformance/cards/geometric-algebra-cards.json) may be rewritten:
+`--emit-laws` refuses to write it otherwise. A card that is added or removed moves with its operation, as the roster
+law holds.
+
 ## The release record
 
 What each version changed, by class, is [`docs/releases/`](docs/releases/README.md): a directory per version and a

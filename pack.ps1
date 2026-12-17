@@ -1,6 +1,7 @@
-# Pack the two packages this repository produces into a local folder feed:
-# Fuaran.Compute.GeometricAlgebra and Fuaran.Compute.GeometricAlgebraOps, at the standing <Version>
-# in Directory.Build.props, in dependency order.
+# Pack the three packages this repository produces into a local folder feed:
+# Fuaran.Compute.GeometricAlgebra, Fuaran.Compute.GeometricAlgebraOps and
+# Fuaran.Compute.GeometricAlgebra.Describe, at the standing <Version> in Directory.Build.props, in
+# dependency order.
 #
 #   pwsh ./pack.ps1                 pack into ../../local-nuget-feed (the development loop's feed)
 #   pwsh ./pack.ps1 -Feed <path>    pack elsewhere
@@ -23,6 +24,7 @@ $Feed = (Resolve-Path $Feed).Path
 $projects = @(
     'src/Fuaran.Compute.GeometricAlgebra/Fuaran.Compute.GeometricAlgebra.fsproj'
     'src/Fuaran.Compute.GeometricAlgebraOps/Fuaran.Compute.GeometricAlgebraOps.fsproj'
+    'src/Fuaran.Compute.GeometricAlgebra.Describe/Fuaran.Compute.GeometricAlgebra.Describe.fsproj'
 )
 
 foreach ($project in $projects) {
