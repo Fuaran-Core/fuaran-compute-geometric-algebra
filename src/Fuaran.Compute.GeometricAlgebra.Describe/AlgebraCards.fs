@@ -1369,7 +1369,7 @@ module internal AlgebraCards =
               [ factorArgument ]
               [ nonFiniteFactor; nonPositiveFactor; notANumber ]
               (versorResult "Dilator")
-              [ "Each coefficient is a correctly rounded root and division." ]
+              [ "The root r = √s is correctly rounded and q = 2 × r is exact; s + 1 and s − 1 are each rounded (s − 1 is exact for s from 0.5 to 2), and each quotient is a correctly rounded division of those rounded values. So a coefficient need not be the correctly rounded value of (s ± 1) / (2√s): for s = 1.3266674755718648 the coefficient at index 0 is 1.0100044381337678, where that value is 1.0100044381337676." ]
               []
               []
           op
@@ -1404,6 +1404,105 @@ module internal AlgebraCards =
         @ [ versorNormalise "Reflection" ]
         @ versorWidening "Reflection"
 
+    // ---- far from the origin (compute#10 review, D1000010.1 §3) ------------------------------------
+
+    /// What a caller does about it, and what does not help.
+    let private farRemedy =
+        "Nothing is refused for it. Subtract a nearby origin from the coordinates before building the object, and add it back to the coordinates read; moving a finished round back toward the origin does not recover its radius."
+
+    /// A round built from its centre, met with a flat or a line, and every read and test of a round.
+    let private farRound =
+        "Far from the origin a round loses its radius. A conformal point holds half its squared distance from the origin, so the squared radius of a round whose centre is at a distance D from the origin is the difference of numbers near D², and it is off by up to about 1e-15 × D² for a round built from its centre, more for one built through points (for a unit sphere, up to about 1e-9 at D = 1e3, 1e-3 at D = 1e6 and 0.1 at D = 1e7). A radius below about 1e-8 × D can be lost entirely: its square is answered as zero or negative, a pair on it as one point or none, its kind as tangent or imaginary, and a point against it on the wrong side. "
+        + farRemedy
+
+    let private farCentre =
+        "The centre is read back to ordinary rounding: only the radius is lost."
+
+    /// A versor applied to a round.
+    let private farApplied (bound: string) =
+        sprintf
+            "A versor applied to a round far from the origin, or moving one far from it, leaves the image with the loss of a round at that distance: a conformal point holds half its squared distance from the origin, so the image's squared radius is off by up to about %s, D the larger of the round's distances from the origin before and after (for a unit sphere, up to about 1e-9 at D = 1e3 and 0.1 at D = 1e7). %s"
+            bound
+            farRemedy
+
+    /// A round formed as a product of points or of rounds.
+    let private farThrough =
+        "Far from the origin this round loses its radius faster than one built from its centre: its coefficients are products of its operands' coefficients, among them half their squared distances from the origin, near D², and they cancel to its radius, so for a round of unit size the squared radius is off by about 1e-16 × D³ or more (measured: about 1e-7 at D = 1e3, 1e-4 at D = 1e4 and 0.1 at D = 1e5, where the round is lost; beyond, worse). "
+        + farRemedy
+
+    let private farPairCentre =
+        "The pair's centre holds better: its centre is off by up to about 1e-16 × D²."
+
+    let private farFlat (what: string) (instead: string) =
+        sprintf
+            "Far from the origin the %s loses its position: its coefficients are products of the points' coordinates, near D, that cancel to its distance from the origin, so for points about 1 apart and well spread it lies off them by up to about 1e-16 × D² (about 1e-10 at D = 1e3, 1e-4 at D = 1e6 and 0.01 at D = 1e7), and by more for points closer together or nearly in a line. Nothing is refused for it. Subtract a nearby origin from the coordinates first, or build it with %s, which does not lose it."
+            what
+            instead
+
+    let private farBlade =
+        "Joined or met far from the origin, rounds lose their radius as PointPair.through, Circle.through, Sphere.through and Sphere.meet state: for a result of unit size the squared radius is off by about 1e-16 × D³ or more, D the operands' distance from the origin. "
+        + farRemedy
+
+    let private farNotRound =
+        "a round whose radius is below about 1e-7 of its distance D from the origin, unless a nearby origin is first subtracted from its coordinates: its squared radius is off by up to about 1e-15 × D², a tenth of it or more"
+
+    let private farNotThrough =
+        "points far from the origin compared with their spacing (beyond about 1e4 for points about 1 apart), unless a nearby origin is first subtracted from their coordinates: the round's squared radius is off by about 1e-16 × D³ or more"
+
+    let private farNotFlat (instead: string) =
+        sprintf
+            "points far from the origin compared with their spacing (beyond about 1e7 for points about 1 apart), unless a nearby origin is first subtracted from their coordinates: the result lies about 1e-16 × D² or more off them; %s does not lose it"
+            instead
+
+    /// The far-from-origin statement of each operation it reaches: the rules it adds and what the card
+    /// says does not apply.
+    let private far: Map<string, string list * string> =
+        [ for o in [ "Sphere.ofCentreRadius"; "Circle.ofCentreRadiusNormal" ] ->
+              o, ([ farRound; farCentre ], farNotRound)
+          for o in
+              [ "Line.meetSphere"
+                "Sphere.meetPlane"
+                "PointPair.squaredRadius"
+                "PointPair.points"
+                "PointPair.kind"
+                "Circle.squaredRadius"
+                "Circle.kind"
+                "Circle.power"
+                "Circle.side"
+                "Sphere.squaredRadius"
+                "Sphere.kind"
+                "Sphere.power"
+                "Sphere.side" ] -> o, ([ farRound ], farNotRound)
+          for v in [ "Rotor"; "Translator"; "Motor"; "Dilator"; "Reflection" ] do
+              let bound =
+                  if v = "Dilator" then
+                      "1e-15 × s² × D², s the factor"
+                  else
+                      "1e-15 × D²"
+
+              for o in [ "applyToPointPair"; "applyToCircle"; "applyToSphere" ] ->
+                  v + "." + o, ([ farApplied bound ], farNotRound)
+          for o in [ "Circle.through"; "Sphere.through"; "Sphere.meet" ] -> o, ([ farThrough ], farNotThrough)
+          for o in [ "Blade.join"; "Blade.meet"; "Blade.meetWithin" ] -> o, ([ farBlade ], farNotThrough) ]
+        @ [ "PointPair.through", ([ farThrough; farPairCentre ], farNotThrough)
+            "Plane.through",
+            ([ farFlat "plane through three points" "Plane.ofNormalDistance" ], farNotFlat "Plane.ofNormalDistance")
+            "Line.through",
+            ([ farFlat "line through two points" "Line.ofPointDirection" ], farNotFlat "Line.ofPointDirection") ]
+        |> Map.ofList
+
+    let private withFar (a: Authored) : Authored =
+        match Map.tryFind a.Operation far with
+        | Some(rules, notFor) ->
+            { a with
+                Applicability =
+                    { a.Applicability with
+                        DoesNotApply = a.Applicability.DoesNotApply @ [ notFor ] }
+                Interpretation =
+                    { a.Interpretation with
+                        Rules = a.Interpretation.Rules @ rules } }
+        | None -> a
+
     let authored: Authored list =
         multivectorCards
         @ bladeCards
@@ -1418,3 +1517,4 @@ module internal AlgebraCards =
         @ motorCards
         @ dilatorCards
         @ reflectionCards
+        |> List.map withFar

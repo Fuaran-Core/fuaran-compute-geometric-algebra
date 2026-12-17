@@ -589,6 +589,213 @@ module DescribeTests =
              |> List.exists (fun r -> r.Contains(text: string)))
             (sprintf "%s's card states %s" op text)
 
+    // ── far from the origin (compute#10 review, D1000010.1 §3) ─────────────────────────────────────────
+
+    /// Sixty-four directions spread over the unit sphere: the golden-angle spiral, the same on every run.
+    let private farDraws = 64
+
+    let private spiral (k: int) =
+        let k = k % farDraws
+        let z = 1.0 - 2.0 * (float k + 0.5) / float farDraws
+        let r = sqrt (1.0 - z * z)
+        let phi = float k * 2.399963229728653
+        vec (r * cos phi, r * sin phi, z)
+
+    let private dot (a: Fuaran.Compute.VectorAlgebra.Vec3) (b: Fuaran.Compute.VectorAlgebra.Vec3) =
+        a.X * b.X + a.Y * b.Y + a.Z * b.Z
+
+    let private minus (a: Fuaran.Compute.VectorAlgebra.Vec3) (b: Fuaran.Compute.VectorAlgebra.Vec3) =
+        vec (a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+
+    let private along (c: Fuaran.Compute.VectorAlgebra.Vec3) (d: Fuaran.Compute.VectorAlgebra.Vec3) (r: float) =
+        vec (c.X + r * d.X, c.Y + r * d.Y, c.Z + r * d.Z)
+
+    let private unitOf (a: Fuaran.Compute.VectorAlgebra.Vec3) =
+        let n = sqrt (dot a a)
+        vec (a.X / n, a.Y / n, a.Z / n)
+
+    let private cross (a: Fuaran.Compute.VectorAlgebra.Vec3) (b: Fuaran.Compute.VectorAlgebra.Vec3) =
+        vec (a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+
+    /// One draw at a distance `d` from the origin: a centre and an orthonormal frame `e1`, `e2`, `n`.
+    type private Far =
+        { C: Fuaran.Compute.VectorAlgebra.Vec3
+          E1: Fuaran.Compute.VectorAlgebra.Vec3
+          E2: Fuaran.Compute.VectorAlgebra.Vec3
+          N: Fuaran.Compute.VectorAlgebra.Vec3 }
+
+    let private farAt (d: float) (k: int) : Far =
+        let u = spiral k
+        let n = spiral (k * 7 + 3)
+
+        let h =
+            if abs n.X <= abs n.Y && abs n.X <= abs n.Z then
+                vec (1.0, 0.0, 0.0)
+            elif abs n.Y <= abs n.Z then
+                vec (0.0, 1.0, 0.0)
+            else
+                vec (0.0, 0.0, 1.0)
+
+        let e1 = unitOf (cross n h)
+
+        { C = vec (d * u.X, d * u.Y, d * u.Z)
+          E1 = e1
+          E2 = unitOf (cross n e1)
+          N = n }
+
+    /// The worst of `f` over every draw at distance `d`; a NaN counts as an infinity.
+    let private worstAt (d: float) (f: Far -> float) =
+        [ for k in 0 .. farDraws - 1 -> f (farAt d k) ]
+        |> List.map (fun e -> if Double.IsNaN e then infinity else e)
+        |> List.max
+
+    let private upAt p = get (Point.up p)
+    let private unitSphere (f: Far) = get (Sphere.ofCentreRadius f.C 1.0)
+
+    let private unitCircle (f: Far) =
+        get (Circle.ofCentreRadiusNormal f.C 1.0 f.N)
+
+    /// The pair a line along the frame's normal meets the unit sphere in: built from a centre.
+    let private unitPair (f: Far) =
+        Line.meetSphere (get (Line.ofPointDirection f.C f.N)) (unitSphere f)
+
+    let private offBy (want: float) (r: Result<float, GeometryRefusal>) = abs (get r - want)
+
+    /// Each operation whose card states the loss of a round built from its centre, as the error in a unit
+    /// round's squared radius (or power) at a draw.
+    let private farRounds: (string * (Far -> float)) list =
+        [ "Sphere.ofCentreRadius", (fun f -> offBy 1.0 (Sphere.squaredRadius (unitSphere f)))
+          "Sphere.squaredRadius", (fun f -> offBy 1.0 (Sphere.squaredRadius (unitSphere f)))
+          "Circle.ofCentreRadiusNormal", (fun f -> offBy 1.0 (Circle.squaredRadius (unitCircle f)))
+          "Circle.squaredRadius", (fun f -> offBy 1.0 (Circle.squaredRadius (unitCircle f)))
+          "Line.meetSphere", (fun f -> offBy 1.0 (PointPair.squaredRadius (unitPair f)))
+          "PointPair.squaredRadius", (fun f -> offBy 1.0 (PointPair.squaredRadius (unitPair f)))
+          "Sphere.meetPlane",
+          (fun f ->
+              let p = get (Plane.ofNormalDistance f.N (dot f.N f.C))
+              offBy 1.0 (Circle.squaredRadius (Sphere.meetPlane (unitSphere f) p)))
+          "Sphere.power", (fun f -> offBy 1.25 (Sphere.power (upAt (along f.C f.E1 1.5)) (unitSphere f)))
+          "Circle.power", (fun f -> offBy 1.25 (Circle.power (upAt (along f.C f.E1 1.5)) (unitCircle f))) ]
+
+    /// Each `applyTo…` of a round, as the error in its image's squared radius: every versor keeps the round
+    /// at about its distance, and the dilator scales it by two about its centre.
+    let private farApplications: (string * (Far -> float)) list =
+        [ for v in [ "Rotor"; "Translator"; "Motor"; "Dilator"; "Reflection" ] do
+              let want = if v = "Dilator" then 4.0 else 1.0
+
+              let sphereImage, circleImage, pairImage =
+                  match v with
+                  | "Rotor" ->
+                      let v (f: Far) = get (Rotor.ofAxisAngle f.E1 1.0)
+
+                      (fun f -> Rotor.applyToSphere (v f) (unitSphere f) |> Sphere.squaredRadius),
+                      (fun f -> Rotor.applyToCircle (v f) (unitCircle f) |> Circle.squaredRadius),
+                      (fun f -> Rotor.applyToPointPair (v f) (unitPair f) |> PointPair.squaredRadius)
+                  | "Translator" ->
+                      let v (f: Far) = get (Translator.ofVector f.E1)
+
+                      (fun f -> Translator.applyToSphere (v f) (unitSphere f) |> Sphere.squaredRadius),
+                      (fun f -> Translator.applyToCircle (v f) (unitCircle f) |> Circle.squaredRadius),
+                      (fun f -> Translator.applyToPointPair (v f) (unitPair f) |> PointPair.squaredRadius)
+                  | "Motor" ->
+                      let v (f: Far) =
+                          get (Motor.ofScrew (vec (0.0, 0.0, 0.0)) f.E1 1.0 0.5)
+
+                      (fun f -> Motor.applyToSphere (v f) (unitSphere f) |> Sphere.squaredRadius),
+                      (fun f -> Motor.applyToCircle (v f) (unitCircle f) |> Circle.squaredRadius),
+                      (fun f -> Motor.applyToPointPair (v f) (unitPair f) |> PointPair.squaredRadius)
+                  | "Dilator" ->
+                      let v (f: Far) = get (Dilator.ofCentreFactor f.C 2.0)
+
+                      (fun f -> Dilator.applyToSphere (v f) (unitSphere f) |> Sphere.squaredRadius),
+                      (fun f -> Dilator.applyToCircle (v f) (unitCircle f) |> Circle.squaredRadius),
+                      (fun f -> Dilator.applyToPointPair (v f) (unitPair f) |> PointPair.squaredRadius)
+                  | _ ->
+                      let v (f: Far) =
+                          get (Reflection.ofNormalDistance f.E1 0.0)
+
+                      (fun f -> Reflection.applyToSphere (v f) (unitSphere f) |> Sphere.squaredRadius),
+                      (fun f -> Reflection.applyToCircle (v f) (unitCircle f) |> Circle.squaredRadius),
+                      (fun f -> Reflection.applyToPointPair (v f) (unitPair f) |> PointPair.squaredRadius)
+
+              yield v + ".applyToSphere", (fun f -> offBy want (sphereImage f))
+              yield v + ".applyToCircle", (fun f -> offBy want (circleImage f))
+              yield v + ".applyToPointPair", (fun f -> offBy want (pairImage f)) ]
+
+    let private mvOfPoint p = Point.toMultivector (upAt p)
+
+    /// Each round formed as a product of points or of rounds, as the error in a unit round's squared
+    /// radius: the points sit at distance one from the centre, along the frame.
+    let private farProducts: (string * (Far -> float)) list =
+        let pairThrough (f: Far) =
+            PointPair.through (upAt (along f.C f.E1 1.0)) (upAt (along f.C f.E1 -1.0))
+
+        let other (f: Far) =
+            get (Sphere.ofCentreRadius (along f.C f.N 1.0) 1.0)
+
+        [ "PointPair.through", (fun f -> offBy 1.0 (PointPair.squaredRadius (pairThrough f)))
+          "Circle.through",
+          (fun f ->
+              Circle.through (upAt (along f.C f.E1 1.0)) (upAt (along f.C f.E2 1.0)) (upAt (along f.C f.E1 -1.0))
+              |> Circle.squaredRadius
+              |> offBy 1.0)
+          "Sphere.through",
+          (fun f ->
+              Sphere.through
+                  (upAt (along f.C f.E1 1.0))
+                  (upAt (along f.C f.E2 1.0))
+                  (upAt (along f.C f.N 1.0))
+                  (upAt (along f.C f.E1 -1.0))
+              |> Sphere.squaredRadius
+              |> offBy 1.0)
+          "Sphere.meet", (fun f -> offBy 0.75 (Circle.squaredRadius (Sphere.meet (unitSphere f) (other f))))
+          "Blade.join",
+          (fun f ->
+              Blade.join (mvOfPoint (along f.C f.E1 1.0)) (mvOfPoint (along f.C f.E1 -1.0))
+              |> PointPair.ofMultivector
+              |> PointPair.squaredRadius
+              |> offBy 1.0)
+          "Blade.meet",
+          (fun f ->
+              Blade.meet (Sphere.toMultivector (unitSphere f)) (Sphere.toMultivector (other f))
+              |> Circle.ofMultivector
+              |> Circle.squaredRadius
+              |> offBy 0.75)
+          "Blade.meetWithin",
+          (fun f ->
+              Blade.meetWithin
+                  (Multivector.basis 31)
+                  (Sphere.toMultivector (unitSphere f))
+                  (Sphere.toMultivector (other f))
+              |> get
+              |> Circle.ofMultivector
+              |> Circle.squaredRadius
+              |> offBy 0.75) ]
+
+    /// The two flats built through points, as the furthest any defining point lies from them; and each
+    /// built from its own parameters, which does not lose it.
+    let private planeThroughOff (f: Far) =
+        let p =
+            Plane.through (upAt (along f.C f.E1 1.0)) (upAt (along f.C f.E2 1.0)) (upAt (along f.C f.E1 -1.0))
+
+        [ along f.C f.E1 1.0
+          along f.C f.E2 1.0
+          along f.C f.E1 -1.0
+          along f.C f.E2 -1.0
+          f.C ]
+        |> List.map (fun q -> abs (get (Plane.signedDistance (upAt q) p)))
+        |> List.max
+
+    let private offLine (l: Line) (f: Far) =
+        let e = minus (get (Line.nearestPoint l)) f.C
+        let w = unitOf (Line.direction l)
+        let t = dot e w
+        let r = minus e (vec (t * w.X, t * w.Y, t * w.Z))
+        sqrt (dot r r)
+
+    let private lineThroughOff (f: Far) =
+        offLine (Line.through (upAt (along f.C f.E1 1.0)) (upAt (along f.C f.E1 -1.0))) f
+
     [<Tests>]
     let tests =
         testList
@@ -1062,6 +1269,325 @@ module DescribeTests =
                   Expect.isTrue
                       (Double.IsNaN(Multivector.geometricProduct a b |> Multivector.coefficient 0))
                       "two infinities that cancel are a NaN, carried"
+
+              // ── far from the origin (compute#10 review, D1000010.1 §3) ──────────────────────────────
+
+              testCase
+                  "a round built from its centre loses its radius far from the origin, on every card that states it"
+              <| fun _ ->
+                  let statement = "Far from the origin a round loses its radius."
+
+                  let pinned =
+                      (farRounds |> List.map fst)
+                      @ [ "PointPair.points"
+                          "PointPair.kind"
+                          "Circle.kind"
+                          "Sphere.kind"
+                          "Circle.side"
+                          "Sphere.side" ]
+
+                  for op in pinned do
+                      stated op statement
+
+                  for op, f in farRounds do
+                      for d in [ 1e3; 1e6; 1e7 ] do
+                          Expect.isLessThanOrEqual
+                              (worstAt d f)
+                              (1e-15 * d * d)
+                              (sprintf "%s: off by up to about 1e-15 × D² at D = %g" op d)
+
+                      Expect.isGreaterThan (worstAt 1e7 f) 1e-3 (sprintf "%s: the loss is real at D = 1e7" op)
+                      Expect.isLessThan (worstAt 1.0 f) 1e-14 (sprintf "%s: near the origin it is not there" op)
+
+                  // A radius below about 1e-8 × D is lost: zero or negative, tangent or imaginary, the wrong side.
+                  let u3 = 1.0 / sqrt 3.0
+
+                  let onDiagonal d r =
+                      get (Sphere.ofCentreRadius (vec (d * u3, d * u3, d * u3)) r)
+
+                  let tiny = onDiagonal 6.4e6 0.01
+                  Expect.equal (bitsOf (get (Sphere.squaredRadius tiny))) (bitsOf -0.0) "r = 0.01 at 6.4e6: -0"
+                  Expect.equal (Sphere.kind 0.0 tiny) (Ok(SphereKind.Round Reality.Tangent)) "and tangent"
+
+                  let throughTiny r =
+                      let s = onDiagonal 6.4e6 r
+                      let c = get (Sphere.centre s)
+
+                      let l =
+                          get (Line.ofPointDirection (vec (c.X, c.Y, c.Z - 5.0 * r)) (vec (0.0, 0.0, 1.0)))
+
+                      PointPair.points 0.0 (Line.meetSphere l s)
+
+                  Expect.isTrue
+                      (match throughTiny 0.01 with
+                       | Ok(PairPoints.Tangent _) -> true
+                       | _ -> false)
+                      "a line through it meets it in one point"
+
+                  Expect.equal (get (Sphere.squaredRadius (onDiagonal 6.4e6 0.1))) 0.0078125 "r = 0.1: 0.0078 for 0.01"
+
+                  match throughTiny 0.1 with
+                  | Ok(PairPoints.Real(a, b)) ->
+                      let gap = abs ((get (Point.coordinates a)).Z - (get (Point.coordinates b)).Z)
+                      Expect.isLessThan gap 0.18 "its two points are 0.177 apart, not 0.2"
+                  | other -> failtestf "r = 0.1 at 6.4e6: two points expected, %A" other
+
+                  let imaginary = onDiagonal 1e7 0.03
+                  Expect.isLessThan (get (Sphere.squaredRadius imaginary)) 0.0 "r = 0.03 at 1e7: negative"
+                  Expect.equal (Sphere.kind 0.0 imaginary) (Ok(SphereKind.Round Reality.Imaginary)) "and imaginary"
+
+                  // Each read and test of a round, right for a unit round at 1e6, wrong for r = 0.03 at 1e7.
+                  let count d r (wrong: Far -> bool) =
+                      [ 0 .. farDraws - 1 ] |> List.filter (fun k -> wrong (farAt d k)) |> List.length
+
+                  let sphereOf r (f: Far) = get (Sphere.ofCentreRadius f.C r)
+
+                  let circleOf r (f: Far) =
+                      get (Circle.ofCentreRadiusNormal f.C r f.N)
+
+                  let pairOf r (f: Far) =
+                      Line.meetSphere (get (Line.ofPointDirection f.C f.N)) (sphereOf r f)
+
+                  let checks: (string * (float -> Far -> bool)) list =
+                      [ "Sphere.kind", (fun r f -> Sphere.kind 0.0 (sphereOf r f) <> Ok(SphereKind.Round Reality.Real))
+                        "Circle.kind", (fun r f -> Circle.kind 0.0 (circleOf r f) <> Ok(CircleKind.Round Reality.Real))
+                        "PointPair.kind",
+                        (fun r f -> PointPair.kind 0.0 (pairOf r f) <> Ok(PointPairKind.Round Reality.Real))
+                        "PointPair.points",
+                        (fun r f ->
+                            match PointPair.points 0.0 (pairOf r f) with
+                            | Ok(PairPoints.Real(a, b)) ->
+                                let a, b = get (Point.coordinates a), get (Point.coordinates b)
+
+                                let off (p: Fuaran.Compute.VectorAlgebra.Vec3) q =
+                                    let e = minus p q
+                                    sqrt (dot e e)
+
+                                let top, bottom = along f.C f.N r, along f.C f.N -r
+
+                                min (max (off a top) (off b bottom)) (max (off a bottom) (off b top)) > 0.01 * r
+                            | _ -> true)
+                        "Sphere.side",
+                        (fun r f ->
+                            Sphere.side 0.0 (upAt (along f.C f.E1 (0.9 * r))) (sphereOf r f)
+                            <> Ok Side.Inside
+                            || Sphere.side 0.0 (upAt (along f.C f.E1 (1.1 * r))) (sphereOf r f)
+                               <> Ok Side.Outside)
+                        "Circle.side",
+                        (fun r f ->
+                            Circle.side 0.0 (upAt (along f.C f.E1 (0.9 * r))) (circleOf r f)
+                            <> Ok Side.Inside
+                            || Circle.side 0.0 (upAt (along f.C f.E1 (1.1 * r))) (circleOf r f)
+                               <> Ok Side.Outside) ]
+
+                  for op, wrong in checks do
+                      Expect.equal (count 1e6 1.0 (wrong 1.0)) 0 (sprintf "%s: right for a unit round at 1e6" op)
+
+                      Expect.isGreaterThan
+                          (count 1e7 0.03 (wrong 0.03))
+                          (farDraws / 2)
+                          (sprintf "%s: wrong for most rounds of radius 0.03 at 1e7" op)
+
+                  // The centre is not lost.
+                  for op, centre in
+                      [ "Sphere.ofCentreRadius", (fun f -> get (Sphere.centre (unitSphere f)))
+                        "Circle.ofCentreRadiusNormal", (fun f -> get (Circle.centre (unitCircle f))) ] do
+                      stated op "The centre is read back to ordinary rounding"
+
+                      Expect.isLessThanOrEqual
+                          (worstAt 1e7 (fun f ->
+                              let e = minus (centre f) f.C
+                              sqrt (dot e e)))
+                          (1e-15 * 1e7)
+                          (sprintf "%s: the centre to ordinary rounding at 1e7" op)
+
+                  Expect.equal
+                      (cards ()
+                       |> List.filter (fun c -> c.Interpretation.Rules |> List.exists (fun r -> r.Contains statement))
+                       |> List.map _.Identity.Id
+                       |> Set.ofList)
+                      (pinned |> List.map idOf |> Set.ofList)
+                      "every card that states it is pinned here"
+
+              testCase
+                  "a versor applied far from the origin leaves the image's radius lost, on every applyTo of a round"
+              <| fun _ ->
+                  let statement =
+                      "A versor applied to a round far from the origin, or moving one far from it"
+
+                  for op, f in farApplications do
+                      stated op statement
+                      let scale = if op.StartsWith "Dilator." then 4.0 else 1.0
+
+                      for d in [ 1e3; 1e6; 1e7 ] do
+                          Expect.isLessThanOrEqual
+                              (worstAt d f)
+                              (scale * 1e-15 * d * d)
+                              (sprintf "%s: off by up to about %g × 1e-15 × D² at D = %g" op scale d)
+
+                      Expect.isGreaterThan (worstAt 1e7 f) 1e-3 (sprintf "%s: the loss is real at D = 1e7" op)
+
+                  // Moving a finished round back does not recover it, and moving one out loses it.
+                  let back (f: Far) =
+                      let t = get (Translator.ofVector (vec (-f.C.X, -f.C.Y, -f.C.Z)))
+                      offBy 1.0 (Sphere.squaredRadius (Translator.applyToSphere t (unitSphere f)))
+
+                  let out (f: Far) =
+                      let t = get (Translator.ofVector f.C)
+                      let s = get (Sphere.ofCentreRadius (vec (0.0, 0.0, 0.0)) 1.0)
+                      offBy 1.0 (Sphere.squaredRadius (Translator.applyToSphere t s))
+
+                  Expect.isGreaterThan (worstAt 1e7 back) 1e-3 "moved back from 1e7, still off"
+                  Expect.isGreaterThan (worstAt 1e7 out) 1e-3 "moved out to 1e7, off"
+                  Expect.isLessThanOrEqual (worstAt 1e7 out) (1e-15 * 1e14) "within the stated bound"
+
+                  Expect.equal
+                      (cards ()
+                       |> List.filter (fun c -> c.Interpretation.Rules |> List.exists (fun r -> r.Contains statement))
+                       |> List.map _.Identity.Id
+                       |> Set.ofList)
+                      (farApplications |> List.map (fst >> idOf) |> Set.ofList)
+                      "every card that states it is pinned here"
+
+              testCase "a round formed as a product loses its radius faster, on every card that states it"
+              <| fun _ ->
+                  let through = "Far from the origin this round loses its radius faster"
+                  let joined = "Joined or met far from the origin, rounds lose their radius"
+
+                  for op, f in farProducts do
+                      stated op (if op.StartsWith "Blade." then joined else through)
+                      Expect.isLessThanOrEqual (worstAt 1e3 f) 1e-6 (sprintf "%s: about 1e-7 at D = 1e3" op)
+                      Expect.isLessThanOrEqual (worstAt 1e4 f) 1e-3 (sprintf "%s: about 1e-4 at D = 1e4" op)
+                      Expect.isGreaterThan (worstAt 1e5 f) 0.03 (sprintf "%s: lost at D = 1e5" op)
+
+                      Expect.isLessThanOrEqual
+                          (worstAt 1e4 f)
+                          (1e-15 * 1e12)
+                          (sprintf "%s: about 1e-16 × D³ at D = 1e4" op)
+
+                  // The pair's centre stays near: off by up to about 1e-16 × D².
+                  Expect.isLessThanOrEqual
+                      (worstAt 1e7 (fun f ->
+                          let c =
+                              get (
+                                  PointPair.centre (
+                                      PointPair.through (upAt (along f.C f.E1 1.0)) (upAt (along f.C f.E1 -1.0))
+                                  )
+                              )
+
+                          let e = minus c f.C
+                          sqrt (dot e e)))
+                      (2e-16 * 1e14)
+                      "PointPair.through: its centre is off by up to about 1e-16 × D²"
+
+                  stated "PointPair.through" "its centre is off by up to about 1e-16 × D²"
+
+                  Expect.equal
+                      (cards ()
+                       |> List.filter (fun c ->
+                           c.Interpretation.Rules
+                           |> List.exists (fun r -> r.Contains through || r.Contains joined))
+                       |> List.map _.Identity.Id
+                       |> Set.ofList)
+                      (farProducts |> List.map (fst >> idOf) |> Set.ofList)
+                      "every card that states it is pinned here"
+
+              testCase "a flat through points loses its position far from the origin; one from its parameters does not"
+              <| fun _ ->
+                  stated "Plane.through" "Far from the origin the plane through three points loses its position"
+                  stated "Line.through" "Far from the origin the line through two points loses its position"
+
+                  for op, f in [ "Plane.through", planeThroughOff; "Line.through", lineThroughOff ] do
+                      for d in [ 1e3; 1e6; 1e7 ] do
+                          Expect.isLessThanOrEqual
+                              (worstAt d f)
+                              (2e-16 * d * d)
+                              (sprintf "%s: off by up to about 1e-16 × D² at D = %g" op d)
+
+                      Expect.isGreaterThan (worstAt 1e7 f) 1e-3 (sprintf "%s: about 0.01 at D = 1e7" op)
+
+                  let byNormal (f: Far) =
+                      let p = get (Plane.ofNormalDistance f.N (dot f.N f.C))
+                      abs (get (Plane.signedDistance (upAt (along f.C f.E1 1.0)) p))
+
+                  let byDirection (f: Far) =
+                      offLine (get (Line.ofPointDirection f.C f.E1)) f
+
+                  Expect.isLessThan (worstAt 1e7 byNormal) 1e-6 "Plane.ofNormalDistance does not lose it"
+                  Expect.isLessThan (worstAt 1e7 byDirection) 1e-6 "Line.ofPointDirection does not lose it"
+
+              testCase
+                  "a history inherits the loss far from the origin, and every card that states it says where it does not apply"
+              <| fun _ ->
+                  let naming = GeometricAlgebraOpsVectors.naming
+
+                  let added (form: Fuaran.Compute.GeometricAlgebraOps.Form) =
+                      match
+                          Fuaran.Compute.GeometricAlgebraOps.GeometricOps.apply
+                              (Fuaran.Compute.GeometricAlgebraOps.GeometricOp.Add("x", form))
+                              (Fuaran.Compute.GeometricAlgebraOps.GeometricState.empty naming)
+                      with
+                      | Ok s -> Fuaran.Compute.GeometricAlgebraOps.GeometricState.tryFind "x" s
+                      | Error e -> failtestf "the Add was refused: %A" e
+
+                  let sphereAdded (f: Far) =
+                      match added (Fuaran.Compute.GeometricAlgebraOps.Form.Sphere(f.C, 1.0)) with
+                      | Some(Fuaran.Compute.GeometricAlgebraOps.GeometricObject.Sphere s) ->
+                          offBy 1.0 (Sphere.squaredRadius s)
+                      | other -> failtestf "a sphere expected, %A" other
+
+                  let pairAdded (f: Far) =
+                      match
+                          added (
+                              Fuaran.Compute.GeometricAlgebraOps.Form.PointPair(along f.C f.E1 1.0, along f.C f.E1 -1.0)
+                          )
+                      with
+                      | Some(Fuaran.Compute.GeometricAlgebraOps.GeometricObject.PointPair p) ->
+                          offBy 1.0 (PointPair.squaredRadius p)
+                      | other -> failtestf "a point pair expected, %A" other
+
+                  for op in [ "GeometricOps.apply"; "GeometricOps.applyAll" ] do
+                      stated op "Far from the origin a round loses its radius, as the algebra's cards state"
+
+                  Expect.isLessThanOrEqual (worstAt 1e7 sphereAdded) (1e-15 * 1e14) "an added sphere: 1e-15 × D²"
+                  Expect.isGreaterThan (worstAt 1e7 sphereAdded) 1e-3 "and lost at 1e7"
+                  Expect.isLessThanOrEqual (worstAt 1e3 pairAdded) 1e-6 "an added pair: about 1e-7 at 1e3"
+                  Expect.isGreaterThan (worstAt 1e5 pairAdded) 0.03 "and lost at 1e5"
+
+                  // Every card that states a loss far from the origin says, in doesNotApply, where it does not.
+                  let farCards =
+                      cards ()
+                      |> List.filter (fun c ->
+                          c.Interpretation.Rules
+                          |> List.exists (fun r ->
+                              r.Contains "far from the origin" || r.Contains "Far from the origin"))
+
+                  Expect.equal (List.length farCards) 41 "the cards that state it"
+
+                  for c in farCards do
+                      Expect.isTrue
+                          (c.Applicability.DoesNotApply
+                           |> List.exists (fun s -> s.Contains "unless a nearby origin is first subtracted"))
+                          (sprintf "%s says where it does not apply" c.Identity.Id)
+
+                  Expect.equal
+                      (cards ()
+                       |> List.filter (fun c -> not (List.isEmpty c.Applicability.DoesNotApply))
+                       |> List.length)
+                      41
+                      "and no other card carries doesNotApply"
+
+              testCase "Dilator.ofFactor's coefficients are rounded more than once"
+              <| fun _ ->
+                  stated "Dilator.ofFactor" "s + 1 and s − 1 are each rounded"
+
+                  let index0 =
+                      get (Dilator.ofFactor 1.3266674755718648)
+                      |> Dilator.toMultivector
+                      |> Multivector.coefficient 0
+
+                  Expect.equal (bitsOf index0) (bitsOf 1.0100044381337678) "the coefficient the card names"
+                  Expect.notEqual (bitsOf index0) (bitsOf 1.0100044381337676) "not the correctly rounded value"
 
               testCase "the law vectors that pin a stated limit hold the outcome the card states"
               <| fun _ ->

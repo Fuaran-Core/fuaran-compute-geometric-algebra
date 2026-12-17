@@ -28,6 +28,22 @@ module internal OpsCards =
             Interpretation = reading rules say (pinned :: neverSay)
             Presentation = shown [ "the answer" ] }
 
+    /// compute#10 review (D1000010.1 §3): the algebra's loss far from the origin reaches a history.
+    let private farRounds =
+        "Far from the origin a round loses its radius, as the algebra's cards state, and nothing is refused for it: an Add of a sphere or a circle builds it from its centre, its squared radius off by up to about 1e-15 × D² at a distance D from the origin; an Add of a point pair builds it through its two points, off by about 1e-16 × D³ or more for points about 1 apart; and a moved round is off as the applyTo functions state. Subtract a nearby origin from the coordinates of every op before building the history; moving a finished round back does not recover its radius."
+
+    let private farNotRound =
+        "a history whose rounds lie far from the origin compared with their size, unless a nearby origin is first subtracted from the coordinates of its ops: their squared radii are off by up to about 1e-15 × D² from a centre and about 1e-16 × D³ or more through points"
+
+    let private withFar (a: Authored) : Authored =
+        if a.Operation = "GeometricOps.apply" || a.Operation = "GeometricOps.applyAll" then
+            { a with
+                Applicability =
+                    { a.Applicability with
+                        DoesNotApply = a.Applicability.DoesNotApply @ [ farNotRound ] } }
+        else
+            a
+
     let private unknownName =
         refusal "UnknownName" "an object has the op's name" "add the object first, or name one the state holds"
 
@@ -121,7 +137,8 @@ module internal OpsCards =
               [ opArgument; stateArgument ]
               applyRefusals
               stateResult
-              [ "Every object and versor is the algebra's, so a result is the algebra's bits. An infinity is a value and stays; a NaN is refused." ]
+              [ "Every object and versor is the algebra's, so a result is the algebra's bits. An infinity is a value and stays; a NaN is refused."
+                farRounds ]
               []
               [ "the objects as normalised" ]
           op
@@ -144,7 +161,8 @@ module internal OpsCards =
                   "The state and the refusals."
                   [ "state", "The state after the ops that applied."
                     "refused", "Each refused op's index and its refusal." ])
-              [ "The ops are applied as apply applies each; nothing is refused for the list as a whole." ]
+              [ "The ops are applied as apply applies each; nothing is refused for the list as a whole."
+                farRounds ]
               []
               [ "the run as all applied: read the refusals" ]
           op
@@ -204,3 +222,4 @@ module internal OpsCards =
               []
               [ "the compacted ops as reaching the same state bit for bit"
                 "any bound on the error" ] ]
+        |> List.map withFar
