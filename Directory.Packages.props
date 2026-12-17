@@ -8,7 +8,7 @@
          repository pins, for the same reason. The packages ship Fuaran.Compute.Elementary alone; the
          solvers it stands on arrive with it, at the version its own package names. The suite also
          reads Fuaran.Compute.LinearAlgebra. -->
-    <FuaranComputeMathVersion>0.55.0</FuaranComputeMathVersion>
+    <FuaranComputeMathVersion>0.56.0</FuaranComputeMathVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="FSharp.Core" Version="10.1.300" />
