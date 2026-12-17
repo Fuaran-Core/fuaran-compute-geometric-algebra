@@ -190,8 +190,16 @@ module internal CardSchema =
               | Some m when s.Length < m.GetInt32() -> yield sprintf "%s: shorter than %d" path (m.GetInt32())
               | _ -> ()
 
+              // A schema's pattern is ECMA-262, where `$` ends the input; .NET's `$` also matches before a
+              // final newline, so a closing `$` is read as `\z`.
+              let ecma (p: string) =
+                  if p.EndsWith "$" && not (p.EndsWith "\\$") then
+                      p.Substring(0, p.Length - 1) + "\\z"
+                  else
+                      p
+
               match has "pattern" with
-              | Some p when not (Regex.IsMatch(s, p.GetString())) ->
+              | Some p when not (Regex.IsMatch(s, ecma (p.GetString()))) ->
                   yield sprintf "%s: '%s' does not match %s" path s (p.GetString())
               | _ -> ()
           if value.ValueKind = JsonValueKind.Array then
@@ -854,6 +862,21 @@ module DescribeTests =
                       (sprintf "every card is a well-formed method-card/v1 card: %s" (String.concat "\n" failures))
                   // Not vacuous: the validator reads every card.
                   Expect.equal (cards ()).Length 172 "one card per published operation of the two packages"
+
+              testCase
+                  "a string ending in a newline is refused by a pattern ending in a closing dollar, as ECMA-262 reads it"
+              <| fun _ ->
+                  let schema =
+                      JsonDocument.Parse("""{ "type": "string", "pattern": "^[a-z]+$" }""").RootElement
+
+                  let family: CardSchema.Family = { Docs = Map.ofList [ "s.schema.json", schema ] }
+
+                  let check (text: string) =
+                      CardSchema.validate family "s.schema.json" (JsonSerializer.Serialize text)
+
+                  Expect.isEmpty (check "abc") "a plain match is admitted"
+                  Expect.isNonEmpty (check "abc\n") "a final newline is no part of a match"
+                  Expect.isNonEmpty (check "abc\ndef") "an inner newline is refused"
 
               testCase "a malformed card is refused"
               <| fun _ ->
