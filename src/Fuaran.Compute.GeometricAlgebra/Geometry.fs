@@ -21,8 +21,14 @@ namespace Fuaran.Compute.GeometricAlgebra
 //      and an `Ok` never holds a NaN; a function that only multiplies or
 //      copies is total, and what it returned is told by `kind`.
 //
-//  FSharp.Core only; Fable-clean.
+//  A point, a direction and a vector are `Vec3` of Fuaran.Compute.VectorAlgebra,
+//  read in and written out as copies (compute#10); a line's moment stays three
+//  bivector coefficients, which no `Vec3` describes (D1000010.1).
+//
+//  FSharp.Core and Fuaran.Compute.VectorAlgebra only; Fable-clean.
 // ============================================================================
+
+open Fuaran.Compute.VectorAlgebra
 
 /// The operations on blades held as multivectors (DECISIONS.md D85 item 4). Both the join and the
 /// meet are taken in the whole space, and a zero blade is an answer: the join of two operands that
@@ -53,12 +59,13 @@ module Point =
 
     /// The conformal point of the Euclidean point `x`: `n0 + x + ½ x² n∞`, of weight one, its index 5
     /// formed as `0.5 × ((x1·x1 + x2·x2) + x3·x3)`. Refuses a coordinate that is not finite.
-    let up (x: float * float * float) : Result<Point, GeometryRefusal> = Conformal.up Arithmetic.shipped x
+    let up (x: Vec3) : Result<Point, GeometryRefusal> =
+        Conformal.up Arithmetic.shipped (Coordinates.triple x)
 
     /// The Euclidean point: the coefficients of indices 2 to 4, each divided by the weight. Refuses a
     /// weight that is zero or not finite.
-    let coordinates (p: Point) : Result<float * float * float, GeometryRefusal> =
-        Conformal.coordinates Arithmetic.shipped p
+    let coordinates (p: Point) : Result<Vec3, GeometryRefusal> =
+        Conformal.coordinates Arithmetic.shipped p |> Result.map Coordinates.vec3
 
     /// The weight: the coefficient of `n0`, a signed number and not a norm.
     let weight (p: Point) : float = p.N0
@@ -91,8 +98,8 @@ module PointPair =
         Conformal.pairNormalise Arithmetic.shipped x
 
     /// The centre: the point `⟨(X n∞) X⟩₁`, read as a point is.
-    let centre (x: PointPair) : Result<float * float * float, GeometryRefusal> =
-        Conformal.pairCentre Arithmetic.shipped x
+    let centre (x: PointPair) : Result<Vec3, GeometryRefusal> =
+        Conformal.pairCentre Arithmetic.shipped x |> Result.map Coordinates.vec3
 
     /// The squared radius `−(X ∗ X̃) / (W ∗ W̃)`, `W = n∞ ⌋ X`: a quarter of the squared distance
     /// between the two points, and negative for an imaginary pair.
@@ -129,8 +136,8 @@ module Line =
     /// The line `up p ∧ d̂ ∧ n∞` through the point `p` with the direction `d`, of weight one. `d` is
     /// divided by its norm, one division for each component. Refuses a coordinate that is not finite
     /// and a direction that is zero or not finite.
-    let ofPointDirection (p: float * float * float) (d: float * float * float) : Result<Line, GeometryRefusal> =
-        Conformal.lineOfPointDirection Arithmetic.shipped p d
+    let ofPointDirection (p: Vec3) (d: Vec3) : Result<Line, GeometryRefusal> =
+        Conformal.lineOfPointDirection Arithmetic.shipped (Coordinates.triple p) (Coordinates.triple d)
 
     /// The weight: the norm of the direction; never negative.
     let weight (x: Line) : float =
@@ -142,15 +149,17 @@ module Line =
 
     /// The direction: the coefficients of indices 18, 20 and 21, read and not computed, so not
     /// divided by the weight.
-    let direction (x: Line) : float * float * float = x.N0E1NInf, x.N0E2NInf, x.N0E3NInf
+    let direction (x: Line) : Vec3 =
+        Coordinates.vec3 (x.N0E1NInf, x.N0E2NInf, x.N0E3NInf)
 
-    /// The moment `p ∧ d`: the coefficients of `e1∧e2∧n∞`, `e1∧e3∧n∞` and `e2∧e3∧n∞`, read.
+    /// The moment `p ∧ d`: the coefficients of `e1∧e2∧n∞`, `e1∧e3∧n∞` and `e2∧e3∧n∞`, read. Three
+    /// bivector coefficients, in that order, and not a vector, so not a `Vec3` (D1000010.1).
     let moment (x: Line) : float * float * float = x.E1E2NInf, x.E1E3NInf, x.E2E3NInf
 
     /// The point of the line nearest the origin: the coordinates of the vector `⟨(n0 ⌋ X) X⁻¹⟩₁`. A
     /// coordinate that overflows is an infinity, and is answered.
-    let nearestPoint (x: Line) : Result<float * float * float, GeometryRefusal> =
-        Conformal.lineNearestPoint Arithmetic.shipped x
+    let nearestPoint (x: Line) : Result<Vec3, GeometryRefusal> =
+        Conformal.lineNearestPoint Arithmetic.shipped x |> Result.map Coordinates.vec3
 
     /// What kind of blade this is, by the norms of its groups of coefficients against `tau`.
     let kind (tau: float) (x: Line) : Result<FlatKind, GeometryRefusal> =
@@ -192,12 +201,12 @@ module Circle =
     /// `meet (sphere c r) (plane n̂ (n̂ · c))`, counter-clockwise about the normal. Refuses a coordinate
     /// that is not finite, a radius that is negative or not finite, and a normal that is zero or not
     /// finite: each parameter in the order it is passed, before anything is computed.
-    let ofCentreRadiusNormal
-        (centre: float * float * float)
-        (radius: float)
-        (normal: float * float * float)
-        : Result<Circle, GeometryRefusal> =
-        Conformal.circleOfCentreRadiusNormal Arithmetic.shipped centre radius normal
+    let ofCentreRadiusNormal (centre: Vec3) (radius: float) (normal: Vec3) : Result<Circle, GeometryRefusal> =
+        Conformal.circleOfCentreRadiusNormal
+            Arithmetic.shipped
+            (Coordinates.triple centre)
+            radius
+            (Coordinates.triple normal)
 
     /// The weight: the norm of the coefficients of `n0∧e1∧e2`, `n0∧e1∧e3` and `n0∧e2∧e3`.
     let weight (x: Circle) : float =
@@ -208,8 +217,8 @@ module Circle =
         Conformal.circleNormalise Arithmetic.shipped x
 
     /// The centre: the point `⟨(X n∞) X⟩₁`, read as a point is.
-    let centre (x: Circle) : Result<float * float * float, GeometryRefusal> =
-        Conformal.circleCentre Arithmetic.shipped x
+    let centre (x: Circle) : Result<Vec3, GeometryRefusal> =
+        Conformal.circleCentre Arithmetic.shipped x |> Result.map Coordinates.vec3
 
     /// The squared radius `−(X ∗ X̃) / (W ∗ W̃)`, `W = n∞ ⌋ X`: negative for the meet of two spheres
     /// that do not touch.
@@ -253,8 +262,8 @@ module Plane =
     /// The plane `(n̂ + δ n∞)*` with this normal at the distance `δ` from the origin along it, of
     /// weight one. The normal is divided by its norm. Refuses a normal that is zero or not finite and
     /// a distance that is not finite.
-    let ofNormalDistance (normal: float * float * float) (distance: float) : Result<Plane, GeometryRefusal> =
-        Conformal.planeOfNormalDistance Arithmetic.shipped normal distance
+    let ofNormalDistance (normal: Vec3) (distance: float) : Result<Plane, GeometryRefusal> =
+        Conformal.planeOfNormalDistance Arithmetic.shipped (Coordinates.triple normal) distance
 
     /// The weight: the norm of the normal; never negative.
     let weight (x: Plane) : float =
@@ -266,15 +275,16 @@ module Plane =
 
     /// The normal: the Euclidean part of the plane's vector, its undual, an exact read. It is `n̂`
     /// times the weight.
-    let normal (x: Plane) : float * float * float = Conformal.planeNormal x
+    let normal (x: Plane) : Vec3 =
+        Coordinates.vec3 (Conformal.planeNormal x)
 
     /// The distance from the origin along the normal, times the weight: the `n∞` coefficient of the
     /// plane's vector, an exact read.
     let distance (x: Plane) : float = Conformal.planeDistance x
 
     /// The point of the plane nearest the origin: the coordinates of the vector `⟨(n0 ⌋ X) X⁻¹⟩₁`.
-    let nearestPoint (x: Plane) : Result<float * float * float, GeometryRefusal> =
-        Conformal.planeNearestPoint Arithmetic.shipped x
+    let nearestPoint (x: Plane) : Result<Vec3, GeometryRefusal> =
+        Conformal.planeNearestPoint Arithmetic.shipped x |> Result.map Coordinates.vec3
 
     /// What kind of blade this is, by the norms of its groups of coefficients against `tau`.
     let kind (tau: float) (x: Plane) : Result<FlatKind, GeometryRefusal> =
@@ -313,8 +323,8 @@ module Sphere =
     /// The sphere `(up c − ½ r² n∞)*` with this centre and radius, of weight one; `½ r²` is
     /// `0.5 × (r × r)`. Refuses a coordinate that is not finite and a radius that is negative or not
     /// finite.
-    let ofCentreRadius (centre: float * float * float) (radius: float) : Result<Sphere, GeometryRefusal> =
-        Conformal.sphereOfCentreRadius Arithmetic.shipped centre radius
+    let ofCentreRadius (centre: Vec3) (radius: float) : Result<Sphere, GeometryRefusal> =
+        Conformal.sphereOfCentreRadius Arithmetic.shipped (Coordinates.triple centre) radius
 
     /// The weight: the coefficient of `n0∧e1∧e2∧e3`, a signed number and not a norm.
     let weight (x: Sphere) : float = x.N0E1E2E3
@@ -325,8 +335,8 @@ module Sphere =
         Conformal.sphereNormalise Arithmetic.shipped x
 
     /// The centre: the point `⟨(X n∞) X⟩₁`, read as a point is.
-    let centre (x: Sphere) : Result<float * float * float, GeometryRefusal> =
-        Conformal.sphereCentre Arithmetic.shipped x
+    let centre (x: Sphere) : Result<Vec3, GeometryRefusal> =
+        Conformal.sphereCentre Arithmetic.shipped x |> Result.map Coordinates.vec3
 
     /// The squared radius `−(X ∗ X̃) / (W ∗ W̃)`, `W = n∞ ⌋ X`.
     let squaredRadius (x: Sphere) : Result<float, GeometryRefusal> =

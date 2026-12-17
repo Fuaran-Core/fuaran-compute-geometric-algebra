@@ -1,6 +1,7 @@
 namespace Fuaran.Compute.GeometricAlgebra
 
 open System
+open Fuaran.Compute.VectorAlgebra
 
 // ============================================================================
 //  Phase 729 — the versors, written once, with the arithmetic they are written
@@ -484,11 +485,11 @@ module internal Motion =
     /// for the second and the third column, the difference of its squared length and the first's
     /// over the first's; and for each pair of columns, their dot product over the product of their
     /// norms. At `τ = 0` each is decided from the signs of its numerator and its divisor.
-    let motorOfMatrix (r: Arithmetic) (tau: float) (m: float[]) : Result<Motor * float, MatrixRefusal> =
+    let motorOfMatrix (r: Arithmetic) (tau: float) (matrix: Mat4) : Result<Motor * float, MatrixRefusal> =
+        let m = Mat4.toArray matrix
+
         if not (tau >= 0.0 && finite tau) then
             Error MatrixRefusal.InvalidThreshold
-        elif m.Length <> 16 then
-            Error MatrixRefusal.NotSixteenEntries
         elif Array.exists (fun x -> not (finite x)) m then
             Error MatrixRefusal.NonFiniteEntry
         else

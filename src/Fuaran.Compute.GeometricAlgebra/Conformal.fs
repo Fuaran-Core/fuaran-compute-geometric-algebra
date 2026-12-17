@@ -792,14 +792,14 @@ module internal Conformal =
                         numbers (Array.append first second)
                         |> Result.map (fun _ -> PairPoints.Real(pointOf first, pointOf second)))
                 elif verdict = 0 then
-                    centre r x |> Result.map PairPoints.Tangent
+                    centre r x |> Result.map (Coordinates.vec3 >> PairPoints.Tangent)
                 else
                     // What an imaginary pair carries is its squared radius, the quotient (D85 item 4),
                     // whatever decided that it is imaginary.
                     centre r x
                     |> Result.bind (fun c ->
                         number (r.Divide numerator d)
-                        |> Result.map (fun rho -> PairPoints.Imaginary(c, rho)))))
+                        |> Result.map (fun rho -> PairPoints.Imaginary(Coordinates.vec3 c, rho)))))
 
     // ---- what kind of blade an answer is (D85 item 6) ----------------------------------------------
 
@@ -843,7 +843,7 @@ module internal Conformal =
         |> Result.bind (fun tau ->
             match shape r tau Indices.pair x with
             | Shape.Round -> reality r tau x |> Result.map PointPairKind.Round
-            | Shape.Flat -> nearestPoint r x |> Result.map PointPairKind.FlatPoint
+            | Shape.Flat -> nearestPoint r x |> Result.map (Coordinates.vec3 >> PointPairKind.FlatPoint)
             | Shape.AtInfinity -> Ok PointPairKind.AtInfinity
             | Shape.Zero -> Ok PointPairKind.Zero
             | Shape.NoObject -> Ok PointPairKind.NoObject)

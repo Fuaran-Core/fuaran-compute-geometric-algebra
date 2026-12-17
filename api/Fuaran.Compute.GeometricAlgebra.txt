@@ -54,7 +54,6 @@ field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.NotANumber : System.Int
 field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.NotAffine : System.Int32 (literal)
 field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.NotOneLength : System.Int32 (literal)
 field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.NotOrthogonal : System.Int32 (literal)
-field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.NotSixteenEntries : System.Int32 (literal)
 field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.ReversesOrientation : System.Int32 (literal)
 field Fuaran.Compute.GeometricAlgebra.MatrixRefusal+Tags.ZeroDivisor : System.Int32 (literal)
 field Fuaran.Compute.GeometricAlgebra.PairPoints+Tags.Imaginary : System.Int32 (literal)
@@ -83,10 +82,10 @@ method Fuaran.Compute.GeometricAlgebra.Blade.inverse(Fuaran.Compute.GeometricAlg
 method Fuaran.Compute.GeometricAlgebra.Blade.join(Fuaran.Compute.GeometricAlgebra.Multivector, Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.Blade.meet(Fuaran.Compute.GeometricAlgebra.Multivector, Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.Blade.meetWithin(Fuaran.Compute.GeometricAlgebra.Multivector, Fuaran.Compute.GeometricAlgebra.Multivector, Fuaran.Compute.GeometricAlgebra.Multivector) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Multivector, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.CircleModule.centre(Fuaran.Compute.GeometricAlgebra.Circle) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.CircleModule.centre(Fuaran.Compute.GeometricAlgebra.Circle) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.CircleModule.kind(System.Double, Fuaran.Compute.GeometricAlgebra.Circle) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.CircleKind, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.CircleModule.normalise(Fuaran.Compute.GeometricAlgebra.Circle) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Circle, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.CircleModule.ofCentreRadiusNormal(System.Double, System.Double, System.Double, System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Circle, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.CircleModule.ofCentreRadiusNormal(Fuaran.Compute.VectorAlgebra.Vec3, System.Double, Fuaran.Compute.VectorAlgebra.Vec3) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Circle, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.CircleModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Circle
 method Fuaran.Compute.GeometricAlgebra.CircleModule.plane(Fuaran.Compute.GeometricAlgebra.Circle) : Fuaran.Compute.GeometricAlgebra.Plane
 method Fuaran.Compute.GeometricAlgebra.CircleModule.power(Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Circle) : Microsoft.FSharp.Core.FSharpResult`2<System.Double, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
@@ -103,23 +102,23 @@ method Fuaran.Compute.GeometricAlgebra.DilatorModule.applyToPointPair(Fuaran.Com
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.applyToSphere(Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.Sphere) : Fuaran.Compute.GeometricAlgebra.Sphere
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.compose(Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.Dilator) : Fuaran.Compute.GeometricAlgebra.Dilator
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.normalise(Fuaran.Compute.GeometricAlgebra.Dilator) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.DilatorModule.ofCentreFactor(System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.DilatorModule.ofCentreFactor(Fuaran.Compute.VectorAlgebra.Vec3, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.ofFactor(System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Dilator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Dilator
-method Fuaran.Compute.GeometricAlgebra.DilatorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Dilator) : Microsoft.FSharp.Core.FSharpResult`2<System.Double[], Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.DilatorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Dilator) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Mat4, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.DilatorModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Dilator) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.GeometricAlgebraLaws.laws(System.Int32, System.Int32) : Microsoft.FSharp.Collections.FSharpList`1<System.Tuple`2<System.String, Microsoft.FSharp.Core.FSharpResult`2<Microsoft.FSharp.Core.Unit, System.String>>>
 method Fuaran.Compute.GeometricAlgebra.GeometricAlgebraOperations.exactnessOf(System.String) : Microsoft.FSharp.Core.FSharpOption`1<Fuaran.Compute.GeometricAlgebra.GeometricAlgebraOperations+Exactness>
-method Fuaran.Compute.GeometricAlgebra.LineModule.direction(Fuaran.Compute.GeometricAlgebra.Line) : System.Tuple`3<System.Double, System.Double, System.Double>
+method Fuaran.Compute.GeometricAlgebra.LineModule.direction(Fuaran.Compute.GeometricAlgebra.Line) : Fuaran.Compute.VectorAlgebra.Vec3
 method Fuaran.Compute.GeometricAlgebra.LineModule.kind(System.Double, Fuaran.Compute.GeometricAlgebra.Line) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.FlatKind, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.LineModule.meet(System.Double, Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.Line) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.LineMeet, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.LineModule.meetPlane(Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.Plane) : Fuaran.Compute.GeometricAlgebra.PointPair
 method Fuaran.Compute.GeometricAlgebra.LineModule.meetSphere(Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.Sphere) : Fuaran.Compute.GeometricAlgebra.PointPair
 method Fuaran.Compute.GeometricAlgebra.LineModule.moment(Fuaran.Compute.GeometricAlgebra.Line) : System.Tuple`3<System.Double, System.Double, System.Double>
-method Fuaran.Compute.GeometricAlgebra.LineModule.nearestPoint(Fuaran.Compute.GeometricAlgebra.Line) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.LineModule.nearestPoint(Fuaran.Compute.GeometricAlgebra.Line) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.LineModule.normalise(Fuaran.Compute.GeometricAlgebra.Line) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.LineModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Line
-method Fuaran.Compute.GeometricAlgebra.LineModule.ofPointDirection(System.Double, System.Double, System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.LineModule.ofPointDirection(Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.VectorAlgebra.Vec3) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Line, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.LineModule.through(Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Point) : Fuaran.Compute.GeometricAlgebra.Line
 method Fuaran.Compute.GeometricAlgebra.LineModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Line) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.LineModule.weight(Fuaran.Compute.GeometricAlgebra.Line) : System.Double
@@ -130,18 +129,18 @@ method Fuaran.Compute.GeometricAlgebra.MotorModule.applyToPoint(Fuaran.Compute.G
 method Fuaran.Compute.GeometricAlgebra.MotorModule.applyToPointPair(Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.PointPair) : Fuaran.Compute.GeometricAlgebra.PointPair
 method Fuaran.Compute.GeometricAlgebra.MotorModule.applyToSphere(Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.Sphere) : Fuaran.Compute.GeometricAlgebra.Sphere
 method Fuaran.Compute.GeometricAlgebra.MotorModule.compose(Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.Motor) : Fuaran.Compute.GeometricAlgebra.Motor
-method Fuaran.Compute.GeometricAlgebra.MotorModule.exp(System.Double, System.Double, System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.MotorModule.exp(System.Double, System.Double, System.Double, Fuaran.Compute.VectorAlgebra.Vec3) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.interpolate(System.Double, Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.MotorModule.log(Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`2<System.Tuple`3<System.Double, System.Double, System.Double>, System.Tuple`3<System.Double, System.Double, System.Double>>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.MotorModule.log(Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.VectorAlgebra.Vec3>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.normalise(Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.ofLine(Fuaran.Compute.GeometricAlgebra.Line, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.MotorModule.ofMatrix(System.Double, System.Double[]) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`2<Fuaran.Compute.GeometricAlgebra.Motor, System.Double>, Fuaran.Compute.GeometricAlgebra.MatrixRefusal>
+method Fuaran.Compute.GeometricAlgebra.MotorModule.ofMatrix(System.Double, Fuaran.Compute.VectorAlgebra.Mat4) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`2<Fuaran.Compute.GeometricAlgebra.Motor, System.Double>, Fuaran.Compute.GeometricAlgebra.MatrixRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Motor
 method Fuaran.Compute.GeometricAlgebra.MotorModule.ofRotor(Fuaran.Compute.GeometricAlgebra.Rotor) : Fuaran.Compute.GeometricAlgebra.Motor
 method Fuaran.Compute.GeometricAlgebra.MotorModule.ofRotorTranslator(Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.Translator) : Fuaran.Compute.GeometricAlgebra.Motor
-method Fuaran.Compute.GeometricAlgebra.MotorModule.ofScrew(System.Double, System.Double, System.Double, System.Double, System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.MotorModule.ofScrew(Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.VectorAlgebra.Vec3, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Motor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.ofTranslator(Fuaran.Compute.GeometricAlgebra.Translator) : Fuaran.Compute.GeometricAlgebra.Motor
-method Fuaran.Compute.GeometricAlgebra.MotorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<System.Double[], Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.MotorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Motor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Mat4, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.MotorModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Motor) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.Multivector.Equals(System.Object) : System.Boolean
 method Fuaran.Compute.GeometricAlgebra.Multivector.GetHashCode() : System.Int32
@@ -167,23 +166,23 @@ method Fuaran.Compute.GeometricAlgebra.MultivectorModule.undual(Fuaran.Compute.G
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.distance(Fuaran.Compute.GeometricAlgebra.Plane) : System.Double
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.kind(System.Double, Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.FlatKind, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.meet(Fuaran.Compute.GeometricAlgebra.Plane, Fuaran.Compute.GeometricAlgebra.Plane) : Fuaran.Compute.GeometricAlgebra.Line
-method Fuaran.Compute.GeometricAlgebra.PlaneModule.nearestPoint(Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.PlaneModule.normal(Fuaran.Compute.GeometricAlgebra.Plane) : System.Tuple`3<System.Double, System.Double, System.Double>
+method Fuaran.Compute.GeometricAlgebra.PlaneModule.nearestPoint(Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.PlaneModule.normal(Fuaran.Compute.GeometricAlgebra.Plane) : Fuaran.Compute.VectorAlgebra.Vec3
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.normalise(Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Plane, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Plane
-method Fuaran.Compute.GeometricAlgebra.PlaneModule.ofNormalDistance(System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Plane, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.PlaneModule.ofNormalDistance(Fuaran.Compute.VectorAlgebra.Vec3, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Plane, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.side(System.Double, Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.PlaneSide, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.signedDistance(Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Plane) : Microsoft.FSharp.Core.FSharpResult`2<System.Double, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.through(Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Point) : Fuaran.Compute.GeometricAlgebra.Plane
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Plane) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.PlaneModule.weight(Fuaran.Compute.GeometricAlgebra.Plane) : System.Double
-method Fuaran.Compute.GeometricAlgebra.PointModule.coordinates(Fuaran.Compute.GeometricAlgebra.Point) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.PointModule.coordinates(Fuaran.Compute.GeometricAlgebra.Point) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointModule.normalise(Fuaran.Compute.GeometricAlgebra.Point) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Point
 method Fuaran.Compute.GeometricAlgebra.PointModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Point) : Fuaran.Compute.GeometricAlgebra.Multivector
-method Fuaran.Compute.GeometricAlgebra.PointModule.up(System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.PointModule.up(Fuaran.Compute.VectorAlgebra.Vec3) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointModule.weight(Fuaran.Compute.GeometricAlgebra.Point) : System.Double
-method Fuaran.Compute.GeometricAlgebra.PointPairModule.centre(Fuaran.Compute.GeometricAlgebra.PointPair) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.PointPairModule.centre(Fuaran.Compute.GeometricAlgebra.PointPair) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointPairModule.kind(System.Double, Fuaran.Compute.GeometricAlgebra.PointPair) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.PointPairKind, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointPairModule.normalise(Fuaran.Compute.GeometricAlgebra.PointPair) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.PointPair, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.PointPairModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.PointPair
@@ -201,7 +200,7 @@ method Fuaran.Compute.GeometricAlgebra.ReflectionModule.applyToSphere(Fuaran.Com
 method Fuaran.Compute.GeometricAlgebra.ReflectionModule.compose(Fuaran.Compute.GeometricAlgebra.Reflection, Fuaran.Compute.GeometricAlgebra.Reflection) : Fuaran.Compute.GeometricAlgebra.Motor
 method Fuaran.Compute.GeometricAlgebra.ReflectionModule.normalise(Fuaran.Compute.GeometricAlgebra.Reflection) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Reflection, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.ReflectionModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Reflection
-method Fuaran.Compute.GeometricAlgebra.ReflectionModule.ofNormalDistance(System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Reflection, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.ReflectionModule.ofNormalDistance(Fuaran.Compute.VectorAlgebra.Vec3, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Reflection, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.ReflectionModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Reflection) : Fuaran.Compute.GeometricAlgebra.Multivector
 method Fuaran.Compute.GeometricAlgebra.RotorModule.applyToCircle(Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.Circle) : Fuaran.Compute.GeometricAlgebra.Circle
 method Fuaran.Compute.GeometricAlgebra.RotorModule.applyToLine(Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.Line) : Fuaran.Compute.GeometricAlgebra.Line
@@ -214,16 +213,16 @@ method Fuaran.Compute.GeometricAlgebra.RotorModule.exp(System.Double, System.Dou
 method Fuaran.Compute.GeometricAlgebra.RotorModule.interpolate(System.Double, Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.Rotor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.RotorModule.log(Fuaran.Compute.GeometricAlgebra.Rotor) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.RotorModule.normalise(Fuaran.Compute.GeometricAlgebra.Rotor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.RotorModule.ofAxisAngle(System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.RotorModule.ofAxisAngle(Fuaran.Compute.VectorAlgebra.Vec3, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Rotor, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.RotorModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Rotor
-method Fuaran.Compute.GeometricAlgebra.RotorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Rotor) : Microsoft.FSharp.Core.FSharpResult`2<System.Double[], Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.RotorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Rotor) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Mat4, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.RotorModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Rotor) : Fuaran.Compute.GeometricAlgebra.Multivector
-method Fuaran.Compute.GeometricAlgebra.SphereModule.centre(Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<System.Tuple`3<System.Double, System.Double, System.Double>, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.SphereModule.centre(Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Vec3, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.SphereModule.kind(System.Double, Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.SphereKind, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.SphereModule.meet(Fuaran.Compute.GeometricAlgebra.Sphere, Fuaran.Compute.GeometricAlgebra.Sphere) : Fuaran.Compute.GeometricAlgebra.Circle
 method Fuaran.Compute.GeometricAlgebra.SphereModule.meetPlane(Fuaran.Compute.GeometricAlgebra.Sphere, Fuaran.Compute.GeometricAlgebra.Plane) : Fuaran.Compute.GeometricAlgebra.Circle
 method Fuaran.Compute.GeometricAlgebra.SphereModule.normalise(Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Sphere, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.SphereModule.ofCentreRadius(System.Double, System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Sphere, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.SphereModule.ofCentreRadius(Fuaran.Compute.VectorAlgebra.Vec3, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Sphere, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.SphereModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Sphere
 method Fuaran.Compute.GeometricAlgebra.SphereModule.power(Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<System.Double, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.SphereModule.side(System.Double, Fuaran.Compute.GeometricAlgebra.Point, Fuaran.Compute.GeometricAlgebra.Sphere) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Side, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
@@ -240,8 +239,8 @@ method Fuaran.Compute.GeometricAlgebra.TranslatorModule.applyToSphere(Fuaran.Com
 method Fuaran.Compute.GeometricAlgebra.TranslatorModule.compose(Fuaran.Compute.GeometricAlgebra.Translator, Fuaran.Compute.GeometricAlgebra.Translator) : Fuaran.Compute.GeometricAlgebra.Translator
 method Fuaran.Compute.GeometricAlgebra.TranslatorModule.normalise(Fuaran.Compute.GeometricAlgebra.Translator) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Translator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.TranslatorModule.ofMultivector(Fuaran.Compute.GeometricAlgebra.Multivector) : Fuaran.Compute.GeometricAlgebra.Translator
-method Fuaran.Compute.GeometricAlgebra.TranslatorModule.ofVector(System.Double, System.Double, System.Double) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Translator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
-method Fuaran.Compute.GeometricAlgebra.TranslatorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Translator) : Microsoft.FSharp.Core.FSharpResult`2<System.Double[], Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.TranslatorModule.ofVector(Fuaran.Compute.VectorAlgebra.Vec3) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.GeometricAlgebra.Translator, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
+method Fuaran.Compute.GeometricAlgebra.TranslatorModule.toMatrix(Fuaran.Compute.GeometricAlgebra.Translator) : Microsoft.FSharp.Core.FSharpResult`2<Fuaran.Compute.VectorAlgebra.Mat4, Fuaran.Compute.GeometricAlgebra.GeometryRefusal>
 method Fuaran.Compute.GeometricAlgebra.TranslatorModule.toMultivector(Fuaran.Compute.GeometricAlgebra.Translator) : Fuaran.Compute.GeometricAlgebra.Multivector
 property Fuaran.Compute.GeometricAlgebra.GeometricAlgebraOperations.exactness : Microsoft.FSharp.Collections.FSharpList`1<System.Tuple`2<System.String, Fuaran.Compute.GeometricAlgebra.GeometricAlgebraOperations+Exactness>> { get }
 property Fuaran.Compute.GeometricAlgebra.MultivectorModule.zero : Fuaran.Compute.GeometricAlgebra.Multivector { get }
@@ -408,23 +407,22 @@ union-case Fuaran.Compute.GeometricAlgebra.LineMeet.NewSkew #2(Item: Fuaran.Comp
 union-case Fuaran.Compute.GeometricAlgebra.LineMeet.NewWithin #0(Item: Fuaran.Compute.GeometricAlgebra.PointPair)
 union-case Fuaran.Compute.GeometricAlgebra.LineMeet.SameLine #1()
 union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.InvalidThreshold #0()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewNotOneLength #6(Item: System.Double)
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewNotOrthogonal #7(Item: System.Double)
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewReversesOrientation #8(Item: System.Double)
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NonFiniteDivisor #5()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NonFiniteEntry #2()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NotANumber #9()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NotAffine #3()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NotSixteenEntries #1()
-union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.ZeroDivisor #4()
-union-case Fuaran.Compute.GeometricAlgebra.PairPoints.NewImaginary #2(Item1: System.Tuple`3<System.Double, System.Double, System.Double>, Item2: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewNotOneLength #5(Item: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewNotOrthogonal #6(Item: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NewReversesOrientation #7(Item: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NonFiniteDivisor #4()
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NonFiniteEntry #1()
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NotANumber #8()
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.NotAffine #2()
+union-case Fuaran.Compute.GeometricAlgebra.MatrixRefusal.ZeroDivisor #3()
+union-case Fuaran.Compute.GeometricAlgebra.PairPoints.NewImaginary #2(Item1: Fuaran.Compute.VectorAlgebra.Vec3, Item2: System.Double)
 union-case Fuaran.Compute.GeometricAlgebra.PairPoints.NewReal #0(Item1: Fuaran.Compute.GeometricAlgebra.Point, Item2: Fuaran.Compute.GeometricAlgebra.Point)
-union-case Fuaran.Compute.GeometricAlgebra.PairPoints.NewTangent #1(Item1: System.Double, Item2: System.Double, Item3: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.PairPoints.NewTangent #1(Item: Fuaran.Compute.VectorAlgebra.Vec3)
 union-case Fuaran.Compute.GeometricAlgebra.PlaneSide.Negative #0()
 union-case Fuaran.Compute.GeometricAlgebra.PlaneSide.On #1()
 union-case Fuaran.Compute.GeometricAlgebra.PlaneSide.Positive #2()
 union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.AtInfinity #2()
-union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.NewFlatPoint #1(Item1: System.Double, Item2: System.Double, Item3: System.Double)
+union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.NewFlatPoint #1(Item: Fuaran.Compute.VectorAlgebra.Vec3)
 union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.NewRound #0(Item: Fuaran.Compute.GeometricAlgebra.Reality)
 union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.NoObject #4()
 union-case Fuaran.Compute.GeometricAlgebra.PointPairKind.Zero #3()

@@ -431,8 +431,8 @@ module GeometricAlgebraLaws =
         let x = smallTriple d
         let y = smallTriple d
 
-        succeeded (Point.up x) (fun p ->
-            succeeded (Point.up y) (fun q ->
+        succeeded (Point.up (Coordinates.vec3 x)) (fun p ->
+            succeeded (Point.up (Coordinates.vec3 y)) (fun q ->
                 let pm = Point.toMultivector p
                 let qm = Point.toMultivector q
                 let half = -0.5 * squaredDistance x y
@@ -447,7 +447,7 @@ module GeometricAlgebraLaws =
     let private embeddingOfOnePoint (d: Draw) =
         let x = smallTriple d
 
-        succeeded (Point.up x) (fun p ->
+        succeeded (Point.up (Coordinates.vec3 x)) (fun p ->
             let pm = Point.toMultivector p
             let left = Multivector.scalarProduct pm pm
             let right = -0.5 * squaredDistance x x
@@ -458,10 +458,10 @@ module GeometricAlgebraLaws =
                       "the right side is not the negative zero that keeps this law from holding bit for bit") ])
 
     let private pointOnItsRound (d: Draw) =
-        let p = Point.up (smallTriple d)
-        let q = Point.up (smallTriple d)
-        let r = Point.up (smallTriple d)
-        let s = Point.up (smallTriple d)
+        let p = Point.up (Coordinates.vec3 (smallTriple d))
+        let q = Point.up (Coordinates.vec3 (smallTriple d))
+        let r = Point.up (Coordinates.vec3 (smallTriple d))
+        let s = Point.up (Coordinates.vec3 (smallTriple d))
 
         succeeded p (fun p ->
             succeeded q (fun q ->
@@ -481,10 +481,10 @@ module GeometricAlgebraLaws =
                                       (fun () -> sprintf "the %s point is not on the sphere through it" name) ]))))
 
     let private threePoints (d: Draw) : Result<Point * Point * Point, GeometryRefusal> =
-        Point.up (smallTriple d)
+        Point.up (Coordinates.vec3 (smallTriple d))
         |> Result.bind (fun p ->
-            Point.up (smallTriple d)
-            |> Result.bind (fun q -> Point.up (smallTriple d) |> Result.map (fun r -> p, q, r)))
+            Point.up (Coordinates.vec3 (smallTriple d))
+            |> Result.bind (fun q -> Point.up (Coordinates.vec3 (smallTriple d)) |> Result.map (fun r -> p, q, r)))
 
     let private meetOfTwoPlanesIsInBoth (d: Draw) =
         succeeded (threePoints d) (fun (p, q, r) ->
@@ -533,8 +533,8 @@ module GeometricAlgebraLaws =
               E3 = w * p.E3
               NInf = w * p.NInf }
 
-        succeeded (Point.up x) (fun unitPoint ->
-            succeeded (Sphere.ofCentreRadius c radius) (fun unitSphere ->
+        succeeded (Point.up (Coordinates.vec3 x)) (fun unitPoint ->
+            succeeded (Sphere.ofCentreRadius (Coordinates.vec3 c) radius) (fun unitSphere ->
                 succeeded (threePoints d) (fun (p, q, r) ->
                     let point = weighted pointWeight unitPoint
 
@@ -611,7 +611,7 @@ module GeometricAlgebraLaws =
         let determinant =
             (a1 * (b2 * c3 - b3 * c2) - a2 * (b1 * c3 - b3 * c1)) + a3 * (b1 * c2 - b2 * c1)
 
-        let flat (x: float) (y: float) = Point.up (x, y, 0.0)
+        let flat (x: float) (y: float) = Point.up (Coordinates.vec3 (x, y, 0.0))
 
         succeeded (flat ax ay) (fun a ->
             succeeded (flat bx by) (fun b ->
@@ -701,14 +701,17 @@ module GeometricAlgebraLaws =
                     (cx + ux + k * (vx - ux), cy + uy + k * (vy - uy), cz + uz + k * (vz - uz))
 
                 let read =
-                    Line.ofPointDirection through direction
+                    Line.ofPointDirection (Coordinates.vec3 through) (Coordinates.vec3 direction)
                     |> Result.bind (fun line ->
-                        Sphere.ofCentreRadius (cx, cy, cz) radius
+                        Sphere.ofCentreRadius (Coordinates.vec3 (cx, cy, cz)) radius
                         |> Result.bind (fun sphere -> PointPair.points 0.0 (Line.meetSphere line sphere)))
 
                 match read with
                 | Ok(PairPoints.Real(p, q)) ->
-                    match Point.coordinates p, Point.coordinates q with
+                    match
+                        Point.coordinates p |> Result.map Coordinates.triple,
+                        Point.coordinates q |> Result.map Coordinates.triple
+                    with
                     | Ok(p1, p2, p3), Ok(q1, q2, q3) ->
                         let (f1, f2, f3) = first
                         let (s1, s2, s3) = second
@@ -774,7 +777,9 @@ module GeometricAlgebraLaws =
     let private translatorWithItsOpposite (d: Draw) =
         let (t1, t2, t3) = exactTriple d
 
-        match Translator.ofVector (t1, t2, t3), Translator.ofVector (-t1, -t2, -t3) with
+        match
+            Translator.ofVector (Coordinates.vec3 (t1, t2, t3)), Translator.ofVector (Coordinates.vec3 (-t1, -t2, -t3))
+        with
         | Ok there, Ok back ->
             let composed = Translator.compose back there
 
@@ -797,7 +802,10 @@ module GeometricAlgebraLaws =
         (second: float * float * float)
         (first: float * float * float)
         : Result<Multivector, string> =
-        match Reflection.ofNormalDistance second 0.0, Reflection.ofNormalDistance first 0.0 with
+        match
+            Reflection.ofNormalDistance (Coordinates.vec3 second) 0.0,
+            Reflection.ofNormalDistance (Coordinates.vec3 first) 0.0
+        with
         | Ok b, Ok a -> Ok(Motor.toMultivector (Reflection.compose b a))
         | _ -> Error "a reflection in a coordinate plane was refused"
 
@@ -847,9 +855,9 @@ module GeometricAlgebraLaws =
         let (x1, x2, x3) = exactTriple d
 
         match
-            Dilator.ofCentreFactor (c1, c2, c3) s,
-            Point.up (x1, x2, x3),
-            Point.up (c1 + s * (x1 - c1), c2 + s * (x2 - c2), c3 + s * (x3 - c3))
+            Dilator.ofCentreFactor (Coordinates.vec3 (c1, c2, c3)) s,
+            Point.up (Coordinates.vec3 (x1, x2, x3)),
+            Point.up (Coordinates.vec3 (c1 + s * (x1 - c1), c2 + s * (x2 - c2), c3 + s * (x3 - c3)))
         with
         | Ok dilator, Ok p, Ok q ->
             let image = Dilator.applyToPoint dilator p
@@ -937,13 +945,17 @@ module GeometricAlgebraLaws =
 
     let private drawnRotor (d: Draw) : Result<Rotor, string> =
         let axis = triple d 1.0
-        Rotor.ofAxisAngle axis (8.0 * within1 d) |> refusedAs "a rotor"
+
+        Rotor.ofAxisAngle (Coordinates.vec3 axis) (8.0 * within1 d)
+        |> refusedAs "a rotor"
 
     let private drawnScrew (d: Draw) : Result<Motor, string> =
         let p = triple d 8.0
         let direction = triple d 1.0
         let angle = 8.0 * within1 d
-        Motor.ofScrew p direction angle (8.0 * within1 d) |> refusedAs "a screw"
+
+        Motor.ofScrew (Coordinates.vec3 p) (Coordinates.vec3 direction) angle (8.0 * within1 d)
+        |> refusedAs "a screw"
 
     /// A rotor times its reverse against one: an axis with components in `(−1, 1)` and an angle in
     /// `(−8, 8)`; the scalar against `1` and every other coefficient against zero.
@@ -976,11 +988,11 @@ module GeometricAlgebraLaws =
             let (b12, b13, b23) = triple d (pow2 (d.Int -30 0))
             let (v1, v2, v3) = triple d (pow2 (d.Int -10 10))
 
-            Motor.exp (b12, b13, b23) (v1, v2, v3)
+            Motor.exp (b12, b13, b23) (Coordinates.vec3 (v1, v2, v3))
             |> Result.bind Motor.log
             |> refusedAs "a motor's exponential or logarithm"
-            |> Result.map (fun ((l12, l13, l23), (w1, w2, w3)) ->
-                worst.AddEach([| l12; l13; l23; w1; w2; w3 |], [| b12; b13; b23; v1; v2; v3 |])))
+            |> Result.map (fun ((l12, l13, l23), w) ->
+                worst.AddEach([| l12; l13; l23; w.X; w.Y; w.Z |], [| b12; b13; b23; v1; v2; v3 |])))
 
     /// A rotor's interpolation at `0` against the first rotor and at `1` against the second: two
     /// rotors drawn as `rotorTimesItsReverseSampleAt` draws one.

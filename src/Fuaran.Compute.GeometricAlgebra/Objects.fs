@@ -16,8 +16,12 @@ namespace Fuaran.Compute.GeometricAlgebra
 //  The records keep F#'s own equality, which is not what a law compares with
 //  (D85 item 8): a law compares bits.
 //
-//  FSharp.Core only; Fable-clean.
+//  A point, a direction and a vector are `Vec3` of Fuaran.Compute.VectorAlgebra
+//  (compute#10, docs/decisions/D1000010.1.md). FSharp.Core and that package
+//  only; Fable-clean.
 // ============================================================================
+
+open Fuaran.Compute.VectorAlgebra
 
 /// Why a function of this package refused (DECISIONS.md D85 items 4, 5 and 6; the names are D87's).
 /// Nothing throws on bad data: a refusal is a case, and an `Ok` never holds a NaN.
@@ -140,7 +144,7 @@ type PointPairKind =
     | Round of Reality
     /// A flat of grade two, `P ∧ n∞`: what a line and a plane meet in, answered as the point's
     /// coordinates.
-    | FlatPoint of float * float * float
+    | FlatPoint of Vec3
     /// Coefficients only on the blades that hold `n∞` and not `n0`: what two parallel lines meet in
     /// within their plane.
     | AtInfinity
@@ -190,9 +194,9 @@ type PairPoints =
     /// The two points, in order: for `P ∧ Q`, `P` and then `Q`.
     | Real of Point * Point
     /// The one point, the centre, as coordinates.
-    | Tangent of float * float * float
+    | Tangent of Vec3
     /// The centre, as coordinates, and the squared radius, which is negative.
-    | Imaginary of (float * float * float) * float
+    | Imaginary of Vec3 * float
 
 /// What two lines meet in (DECISIONS.md D85 item 4).
 [<RequireQualifiedAccess>]
@@ -220,3 +224,32 @@ type PlaneSide =
     | Negative
     | On
     | Positive
+
+/// The conversions between the algebra's internal triples and the vector package's `Vec3` (compute#10):
+/// copies, component by component, in the order `X Y Z`, so no bit moves either way.
+module internal Coordinates =
+
+    /// A triple as a `Vec3`.
+    let vec3 (x: float, y: float, z: float) : Vec3 = { X = x; Y = y; Z = z }
+
+    /// A `Vec3` as a triple.
+    let triple (v: Vec3) : float * float * float = v.X, v.Y, v.Z
+
+    /// Sixteen doubles in column-major order as a `Mat4`, whose fields are declared in that order.
+    let mat4 (m: float[]) : Mat4 =
+        { M00 = m[0]
+          M10 = m[1]
+          M20 = m[2]
+          M30 = m[3]
+          M01 = m[4]
+          M11 = m[5]
+          M21 = m[6]
+          M31 = m[7]
+          M02 = m[8]
+          M12 = m[9]
+          M22 = m[10]
+          M32 = m[11]
+          M03 = m[12]
+          M13 = m[13]
+          M23 = m[14]
+          M33 = m[15] }

@@ -5,9 +5,10 @@
          one edit, and only to a version the public registry serves. -->
     <FuaranCoreVersion>0.48.0</FuaranCoreVersion>
     <!-- ONE property for every package of the pinned-numerics repository (fuaran-compute-math) this
-         repository pins, for the same reason. The packages ship Fuaran.Compute.Elementary alone; the
-         solvers it stands on arrive with it, at the version its own package names. The suite also
-         reads Fuaran.Compute.LinearAlgebra. -->
+         repository pins, for the same reason. The algebra ships on Fuaran.Compute.Elementary and
+         Fuaran.Compute.VectorAlgebra, the card package on Fuaran.Compute.Describe; what those stand on
+         arrives with them, at the version their own packages name. The suite also reads
+         Fuaran.Compute.LinearAlgebra. -->
     <FuaranComputeMathVersion>0.56.0</FuaranComputeMathVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -15,6 +16,13 @@
     <!-- The pinned sine, cosine and arc tangent a rotor, a screw and a logarithm are built from.
          Fuaran.Compute.GeometricAlgebra stands on it, and nothing else here does. -->
     <PackageVersion Include="Fuaran.Compute.Elementary" Version="$(FuaranComputeMathVersion)" />
+    <!-- compute#10: the vectors and matrices the algebra's points, directions and similarities are
+         written in (Vec3, Mat4). Fuaran.Compute.GeometricAlgebra stands on it, and it stands on
+         Fuaran.Compute.Elementary alone. -->
+    <PackageVersion Include="Fuaran.Compute.VectorAlgebra" Version="$(FuaranComputeMathVersion)" />
+    <!-- compute#10: the method card record, its derivation, its canonical writer and the roster law
+         Fuaran.Compute.GeometricAlgebra.Describe writes its cards through. -->
+    <PackageVersion Include="Fuaran.Compute.Describe" Version="$(FuaranComputeMathVersion)" />
     <!-- TEST-ONLY: the norm and the matrix product the suite holds the algebra's own transcriptions
          to, bit for bit. -->
     <PackageVersion Include="Fuaran.Compute.LinearAlgebra" Version="$(FuaranComputeMathVersion)" />

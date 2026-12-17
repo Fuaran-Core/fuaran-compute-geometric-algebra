@@ -24,6 +24,7 @@ open Fuaran.Compute.GeometricAlgebra
 open Fuaran.Compute.GeometricAlgebraOps
 
 module V = GeometricAlgebraOpsVectors
+module V3 = GeometricAlgebraVectors
 
 let private committedPath () =
     Snapshots.repoFile (Path.Combine("conformance", "laws", V.fileName))
@@ -203,7 +204,7 @@ let internal wrongPorts: (string * Rules<string>) list =
       { shipped with
           Inverse =
               function
-              | GeometricOp.Rotate(n, p, (x, y, z), a) -> Some(GeometricOp.Rotate(n, p, (-x, -y, -z), a))
+              | GeometricOp.Rotate(n, p, d, a) -> Some(GeometricOp.Rotate(n, p, V3.xyz (-d.X, -d.Y, -d.Z), a))
               | op -> Ops.inverse op }
       "(i) a screw's inverse that negates the angle and not the distance",
       { shipped with
@@ -221,7 +222,7 @@ let internal wrongPorts: (string * Rules<string>) list =
       { shipped with
           Inverse =
               function
-              | GeometricOp.Translate(n, (x, y, z)) -> Some(GeometricOp.Translate(n, (-x, -y, z)))
+              | GeometricOp.Translate(n, t) -> Some(GeometricOp.Translate(n, { t with X = -t.X; Y = -t.Y }))
               | op -> Ops.inverse op }
       "(j) a float written by the shortest round-trip decimal formatter",
       { shipped with
@@ -238,10 +239,12 @@ let internal wrongPorts: (string * Rules<string>) list =
       "(n) a canApply that reads the name and no parameter", { shipped with Check = namesOnly }
       "the correctly rounded sine and cosine in a rotation",
       { shipped with
-          RotateVersor = fun p d a -> Motion.motorOfScrew correctlyRounded p d a 0.0 }
+          RotateVersor =
+              fun p d a -> Motion.motorOfScrew correctlyRounded (Coordinates.triple p) (Coordinates.triple d) a 0.0 }
       "the correctly rounded sine and cosine in a screw",
       { shipped with
-          ScrewVersor = Motion.motorOfScrew correctlyRounded }
+          ScrewVersor =
+              fun p d a x -> Motion.motorOfScrew correctlyRounded (Coordinates.triple p) (Coordinates.triple d) a x }
       "a compaction that merges rotations of one object about different axes",
       { shipped with
           Merge =
@@ -704,19 +707,19 @@ let tests =
           testCase "every transform applies to every kind of object"
           <| fun () ->
               let transforms =
-                  [ GeometricOp.Rotate("b", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), 1.0)
-                    GeometricOp.Translate("b", (1.0, 2.0, 3.0))
-                    GeometricOp.Scale("b", (1.0, 0.0, 0.0), 2.0)
-                    GeometricOp.Reflect("b", (0.0, 1.0, 0.0), 1.0)
-                    GeometricOp.Screw("b", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), 1.0, 2.0) ]
+                  [ GeometricOp.Rotate("b", (V3.xyz (1.0, 0.0, 0.0)), (V3.xyz (0.0, 0.0, 1.0)), 1.0)
+                    GeometricOp.Translate("b", (V3.xyz (1.0, 2.0, 3.0)))
+                    GeometricOp.Scale("b", (V3.xyz (1.0, 0.0, 0.0)), 2.0)
+                    GeometricOp.Reflect("b", (V3.xyz (0.0, 1.0, 0.0)), 1.0)
+                    GeometricOp.Screw("b", (V3.xyz (1.0, 0.0, 0.0)), (V3.xyz (0.0, 0.0, 1.0)), 1.0, 2.0) ]
 
               let forms =
-                  [ Form.Point(1.0, 2.0, 3.0)
-                    Form.PointPair((1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-                    Form.Line((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
-                    Form.Circle((0.0, 0.0, 0.0), 1.0, (0.0, 0.0, 1.0))
-                    Form.Plane((0.0, 0.0, 1.0), 1.0)
-                    Form.Sphere((0.0, 0.0, 0.0), 1.0) ]
+                  [ Form.Point(V3.xyz (1.0, 2.0, 3.0))
+                    Form.PointPair((V3.xyz (1.0, 0.0, 0.0)), (V3.xyz (0.0, 1.0, 0.0)))
+                    Form.Line((V3.xyz (0.0, 0.0, 0.0)), (V3.xyz (1.0, 0.0, 0.0)))
+                    Form.Circle((V3.xyz (0.0, 0.0, 0.0)), 1.0, (V3.xyz (0.0, 0.0, 1.0)))
+                    Form.Plane((V3.xyz (0.0, 0.0, 1.0)), 1.0)
+                    Form.Sphere((V3.xyz (0.0, 0.0, 0.0)), 1.0) ]
 
               for form in forms do
                   for op in transforms do
@@ -735,7 +738,11 @@ let tests =
                     (1.0, 0.0, -1.0), (1.0, 1.0, 0.0), V.sineAngle
                     (3.0, 0.25, -7.5), (2.0, -1.0, 3.0), V.cosineAngle
                     (-0.0, 0.0, 0.0), (0.0, 0.0, 1.0), -0.0 ] do
-                  match Motor.ofScrew p d a 0.0, Translator.ofVector p, Rotor.ofAxisAngle d a with
+                  match
+                      Motor.ofScrew (GeometricAlgebraVectors.xyz p) (GeometricAlgebraVectors.xyz d) a 0.0,
+                      Translator.ofVector (GeometricAlgebraVectors.xyz p),
+                      Rotor.ofAxisAngle (GeometricAlgebraVectors.xyz d) a
+                  with
                   | Ok screw, Ok toAxis, Ok rotor ->
                       let gp = Multivector.geometricProduct
                       let t = Translator.toMultivector toAxis

@@ -22,6 +22,11 @@ module Fuaran.Compute.GeometricAlgebra.Benchmarks.GeometricAlgebraBench
 open System
 open Fuaran.Compute.GeometricAlgebra
 open Fuaran.Compute.GeometricAlgebra.Benchmarks.Sample
+open Fuaran.Compute.VectorAlgebra
+
+/// A drawn triple as the `Vec3` the published functions take (compute#10): the draw order is the
+/// triple's, so the sample is the one it was.
+let private vec3 (x: float, y: float, z: float) : Vec3 = { Vec3.X = x; Y = y; Z = z }
 
 let private nowMs () : float = float DateTime.UtcNow.Ticks / 10_000.0
 
@@ -49,13 +54,13 @@ let private draw (n: int) : Operands =
         d.Range -1.0 1.0, d.Range -1.0 1.0, d.Range 0.25 1.0
 
     let rotors =
-        Array.init n (fun _ -> Rotor.ofAxisAngle (axis ()) (d.Range -3.0 3.0) |> orFail "a rotor")
+        Array.init n (fun _ -> Rotor.ofAxisAngle (vec3 (axis ())) (d.Range -3.0 3.0) |> orFail "a rotor")
 
     let translators =
-        Array.init n (fun _ -> Translator.ofVector (triple ()) |> orFail "a translator")
+        Array.init n (fun _ -> Translator.ofVector (vec3 (triple ())) |> orFail "a translator")
 
-    { Points = Array.init n (fun _ -> Point.up (triple ()) |> orFail "a point")
-      Spheres = Array.init n (fun _ -> Sphere.ofCentreRadius (triple ()) (d.Range 0.5 5.0) |> orFail "a sphere")
+    { Points = Array.init n (fun _ -> Point.up (vec3 (triple ())) |> orFail "a point")
+      Spheres = Array.init n (fun _ -> Sphere.ofCentreRadius (vec3 (triple ())) (d.Range 0.5 5.0) |> orFail "a sphere")
       Rotors = rotors
       Translators = translators
       Motors = Array.init n (fun k -> Motor.ofRotorTranslator rotors[(k + 1) % n] translators[k]) }
@@ -182,14 +187,14 @@ let private surface (o: Operands) (n: int) : (string * (unit -> float)) list =
     let triple () =
         d.Range -10.0 10.0, d.Range -10.0 10.0, d.Range -10.0 10.0
 
-    let points = Array.init n (fun _ -> triple ())
+    let points = Array.init n (fun _ -> vec3 (triple ()))
 
     let directions =
-        Array.init n (fun _ -> d.Range -1.0 1.0, d.Range -1.0 1.0, d.Range 0.25 1.0)
+        Array.init n (fun _ -> vec3 (d.Range -1.0 1.0, d.Range -1.0 1.0, d.Range 0.25 1.0))
 
     let angles = Array.init n (fun _ -> d.Range -3.0 3.0)
     let matrices = o.Motors |> Array.map (Motor.toMatrix >> orFail "a motor's matrix")
-    let first (x: float, _: float, _: float) = x
+    let first (v: Vec3) = v.X
 
     [ "surface: Point.up", pass n (fun k -> Point.up points[k] |> okOr _.E1)
       "surface: Point.coordinates", pass n (fun k -> Point.coordinates o.Points[k] |> okOr first)
@@ -200,7 +205,7 @@ let private surface (o: Operands) (n: int) : (string * (unit -> float)) list =
       "surface: Translator.ofVector", pass n (fun k -> Translator.ofVector points[k] |> okOr _.E1NInf)
       "surface: Motor.ofScrew", pass n (fun k -> Motor.ofScrew points[k] directions[k] angles[k] 0.5 |> okOr _.Scalar)
       "surface: Motor.log", pass n (fun k -> Motor.log o.Motors[k] |> okOr (snd >> first))
-      "surface: Motor.toMatrix", pass n (fun k -> Motor.toMatrix o.Motors[k] |> okOr (fun m -> m[12]))
+      "surface: Motor.toMatrix", pass n (fun k -> Motor.toMatrix o.Motors[k] |> okOr _.M03)
       "surface: Motor.ofMatrix", pass n (fun k -> Motor.ofMatrix 1e-12 matrices[k] |> okOr (fst >> _.Scalar)) ]
 
 /// Times every case over a sample of 1,000 operands of each type and prints one table.

@@ -449,7 +449,24 @@ module GeometricAlgebraVectors =
         | Ok x -> x
         | Error _ -> failwith "an authored operand was refused"
 
-    let private u (x: float) (y: float) (z: float) : Point = ok (Point.up (x, y, z))
+    /// Three coordinates as the `Vec3` the package takes (compute#10).
+    let internal xyz (x: float, y: float, z: float) : Fuaran.Compute.VectorAlgebra.Vec3 =
+        { Fuaran.Compute.VectorAlgebra.Vec3.X = x
+          Y = y
+          Z = z }
+
+    /// A similarity's sixteen entries, column by column, as the vectors write them.
+    let private entries (m: Fuaran.Compute.VectorAlgebra.Mat4) : float[] =
+        Fuaran.Compute.VectorAlgebra.Mat4.toArray m
+
+    /// Sixteen entries, column by column, as the `Mat4` the package reads a similarity from: every
+    /// matrix a case holds has sixteen.
+    let internal mat4 (entries: float[]) : Fuaran.Compute.VectorAlgebra.Mat4 =
+        match Fuaran.Compute.VectorAlgebra.Mat4.ofArray entries with
+        | Ok m -> m
+        | Error _ -> failwith "a matrix case holds sixteen entries"
+
+    let private u (x: float) (y: float) (z: float) : Point = ok (Point.up (xyz (x, y, z)))
 
     let private times (w: float) (values: float[]) : float[] = values |> Array.map (fun v -> w * v)
 
@@ -472,7 +489,7 @@ module GeometricAlgebraVectors =
 
         let point () : Point =
             let w = d.Scaled 1 1
-            weighted w (ok (Point.up (triple ())))
+            weighted w (ok (Point.up (xyz (triple ()))))
 
         let p = point ()
         let q = point ()
@@ -501,17 +518,17 @@ module GeometricAlgebraVectors =
         member _.Delta1 = delta1
         member _.A1 = a1
         member _.D1 = d1
-        member _.SphereP = ok (Sphere.ofCentreRadius c1 rho1)
-        member _.SphereQ = ok (Sphere.ofCentreRadius c2 rho2)
+        member _.SphereP = ok (Sphere.ofCentreRadius (xyz c1) rho1)
+        member _.SphereQ = ok (Sphere.ofCentreRadius (xyz c2) rho2)
         member _.SphereT = Sphere.through p q r s
-        member _.PlaneP = ok (Plane.ofNormalDistance n1 delta1)
-        member _.PlaneQ = ok (Plane.ofNormalDistance n2 delta2)
+        member _.PlaneP = ok (Plane.ofNormalDistance (xyz n1) delta1)
+        member _.PlaneQ = ok (Plane.ofNormalDistance (xyz n2) delta2)
         member _.PlaneT = Plane.through p q r
-        member _.LineP = ok (Line.ofPointDirection a1 d1)
+        member _.LineP = ok (Line.ofPointDirection (xyz a1) (xyz d1))
         member _.LineT = Line.through p q
         /// A line through the first sphere's centre: it meets that sphere in a real pair.
-        member _.LineC = ok (Line.ofPointDirection c1 d1)
-        member _.CircleP = ok (Circle.ofCentreRadiusNormal c1 rho1 n1)
+        member _.LineC = ok (Line.ofPointDirection (xyz c1) (xyz d1))
+        member _.CircleP = ok (Circle.ofCentreRadiusNormal (xyz c1) rho1 (xyz n1))
         member _.CircleT = Circle.through p q r
         member _.PairT = PointPair.through p q
 
@@ -683,10 +700,15 @@ module GeometricAlgebraVectors =
     let private below (x: float) (lastPlace: int) : float = x - pow2 lastPlace
 
     let private origin = u 0.0 0.0 0.0
-    let private unitSphere = ok (Sphere.ofCentreRadius (0.0, 0.0, 0.0) 1.0)
-    let private xAxis = ok (Line.ofPointDirection (0.0, 0.0, 0.0) (1.0, 0.0, 0.0))
-    let private yAxis = ok (Line.ofPointDirection (0.0, 0.0, 0.0) (0.0, 1.0, 0.0))
-    let private floor0 = ok (Plane.ofNormalDistance (0.0, 0.0, 1.0) 0.0)
+    let private unitSphere = ok (Sphere.ofCentreRadius (xyz (0.0, 0.0, 0.0)) 1.0)
+
+    let private xAxis =
+        ok (Line.ofPointDirection (xyz (0.0, 0.0, 0.0)) (xyz (1.0, 0.0, 0.0)))
+
+    let private yAxis =
+        ok (Line.ofPointDirection (xyz (0.0, 0.0, 0.0)) (xyz (0.0, 1.0, 0.0)))
+
+    let private floor0 = ok (Plane.ofNormalDistance (xyz (0.0, 0.0, 1.0)) 0.0)
 
     let private unitCircle =
         Circle.through (u 1.0 0.0 0.0) (u 0.0 1.0 0.0) (u -1.0 0.0 0.0)
@@ -703,21 +725,21 @@ module GeometricAlgebraVectors =
 
     /// The line `x2 = h` in the plane `x3 = 0`, along `e1`.
     let private lineAt (h: float) : Line =
-        ok (Line.ofPointDirection (0.0, h, 0.0) (1.0, 0.0, 0.0))
+        ok (Line.ofPointDirection (xyz (0.0, h, 0.0)) (xyz (1.0, 0.0, 0.0)))
 
     let private planeAt (h: float) : Plane =
-        ok (Plane.ofNormalDistance (0.0, 0.0, 1.0) h)
+        ok (Plane.ofNormalDistance (xyz (0.0, 0.0, 1.0)) h)
 
     let private secant =
-        Line.meetSphere xAxis (ok (Sphere.ofCentreRadius (0.0, 0.0, 0.0) 5.0))
+        Line.meetSphere xAxis (ok (Sphere.ofCentreRadius (xyz (0.0, 0.0, 0.0)) 5.0))
 
     let private tangentPair = Line.meetSphere (lineAt 1.0) unitSphere
     let private imaginaryPair = Line.meetSphere (lineAt 2.0) unitSphere
 
     let private flatPoint =
-        Line.meetPlane xAxis (ok (Plane.ofNormalDistance (1.0, 0.0, 0.0) 3.0))
+        Line.meetPlane xAxis (ok (Plane.ofNormalDistance (xyz (1.0, 0.0, 0.0)) 3.0))
 
-    let private farSphere = ok (Sphere.ofCentreRadius (3.0, 0.0, 0.0) 1.0)
+    let private farSphere = ok (Sphere.ofCentreRadius (xyz (3.0, 0.0, 0.0)) 1.0)
     let private imaginaryCircle = Sphere.meet unitSphere farSphere
     let private parallelPlanes = Plane.meet floor0 (planeAt 1.0)
 
@@ -956,8 +978,11 @@ module GeometricAlgebraVectors =
         let op = "Line.ofPointDirection"
         let slanted = [| 3.0; 0.0; -4.0; 7.0; 7.0; 7.0 |]
         let withNaN = [| 1.0; 0.0; 0.0; nan; 0.0; 0.0 |]
-        let crossing = ok (Line.ofPointDirection (2.0, -1.0, 0.0) (0.0, 1.0, 0.0))
-        let lifted = ok (Line.ofPointDirection (0.0, 0.0, 1.0) (0.0, 1.0, 0.0))
+
+        let crossing =
+            ok (Line.ofPointDirection (xyz (2.0, -1.0, 0.0)) (xyz (0.0, 1.0, 0.0)))
+
+        let lifted = ok (Line.ofPointDirection (xyz (0.0, 0.0, 1.0)) (xyz (0.0, 1.0, 0.0)))
 
         [ yield case "Line.through-two-unit-points" "Line.through" [ "p", P(u 1.0 1.0 0.0); "q", P(u 4.0 5.0 0.0) ]
           yield case "Line.through-one-point-twice" "Line.through" [ "p", P(u 1.0 2.0 3.0); "q", P(u 1.0 2.0 3.0) ]
@@ -1066,14 +1091,14 @@ module GeometricAlgebraVectors =
               case
                   "Line.meetPlane-where-it-crosses"
                   "Line.meetPlane"
-                  [ "x", L xAxis; "y", PL(ok (Plane.ofNormalDistance (1.0, 0.0, 0.0) 3.0)) ]
+                  [ "x", L xAxis; "y", PL(ok (Plane.ofNormalDistance (xyz (1.0, 0.0, 0.0)) 3.0)) ]
           yield case "Line.meetPlane-parallel-to-it" "Line.meetPlane" [ "x", L xAxis; "y", PL(planeAt 1.0) ]
           yield case "Line.meetPlane-within-it" "Line.meetPlane" [ "x", L xAxis; "y", PL floor0 ]
           yield
               case
                   "Line.meetSphere-secant"
                   "Line.meetSphere"
-                  [ "x", L xAxis; "y", S(ok (Sphere.ofCentreRadius (0.0, 0.0, 0.0) 5.0)) ]
+                  [ "x", L xAxis; "y", S(ok (Sphere.ofCentreRadius (xyz (0.0, 0.0, 0.0)) 5.0)) ]
           yield case "Line.meetSphere-tangent" "Line.meetSphere" [ "x", L(lineAt 1.0); "y", S unitSphere ]
           yield case "Line.meetSphere-missing-it" "Line.meetSphere" [ "x", L(lineAt 2.0); "y", S unitSphere ]
           yield
@@ -1092,7 +1117,7 @@ module GeometricAlgebraVectors =
         // A circle of radius `2^-540` and weight `2^300`, and a point at `2^-539` from its centre, of
         // weight `2^300`: the power is `3·2^-1080`, which no double holds, and its sign is plain.
         let tiny =
-            circleValues (ok (Circle.ofCentreRadiusNormal (0.0, 0.0, 0.0) 1.0 (0.0, 0.0, 1.0)))
+            circleValues (ok (Circle.ofCentreRadiusNormal (xyz (0.0, 0.0, 0.0)) 1.0 (xyz (0.0, 0.0, 1.0))))
             |> Array.mapi (fun k v -> if k = 0 then v * pow2 300 else (v * 2.0) * pow2 -781)
 
         let near = [| pow2 300; pow2 -239; 0.0; 0.0; pow2 -779 |]
@@ -1139,7 +1164,7 @@ module GeometricAlgebraVectors =
           for what, circle in
               [ "of-the-unit-circle", unitCircle
                 "of-a-clockwise-circle", clockwise
-                "of-a-point", ok (Circle.ofCentreRadiusNormal (1.0, 2.0, 3.0) 0.0 (0.0, 0.0, 1.0))
+                "of-a-point", ok (Circle.ofCentreRadiusNormal (xyz (1.0, 2.0, 3.0)) 0.0 (xyz (0.0, 0.0, 1.0)))
                 "of-two-spheres-apart", imaginaryCircle
                 "of-three-collinear-points", collinear
                 "of-the-zero-blade", Sphere.meet unitSphere unitSphere ] do
@@ -1340,7 +1365,8 @@ module GeometricAlgebraVectors =
               case
                   "Plane.meet-of-two-planes-that-cross"
                   "Plane.meet"
-                  [ "x", PL floor0; "y", PL(ok (Plane.ofNormalDistance (1.0, 0.0, 0.0) 2.0)) ]
+                  [ "x", PL floor0
+                    "y", PL(ok (Plane.ofNormalDistance (xyz (1.0, 0.0, 0.0)) 2.0)) ]
           yield case "Plane.meet-of-two-parallel-planes" "Plane.meet" [ "x", PL floor0; "y", PL(planeAt 1.0) ]
           yield case "Plane.meet-of-one-plane-twice" "Plane.meet" [ "x", PL(planeAt 1.0); "y", PL(planeAt 1.0) ]
 
@@ -1488,7 +1514,7 @@ module GeometricAlgebraVectors =
           for what, sphere in
               [ "of-the-unit-sphere", unitSphere
                 "of-a-negative-weight", scaled -2.0 farSphere
-                "of-a-point", ok (Sphere.ofCentreRadius (1.0, -2.0, 3.0) 0.0)
+                "of-a-point", ok (Sphere.ofCentreRadius (xyz (1.0, -2.0, 3.0)) 0.0)
                 "of-four-coplanar-points", coplanar
                 "of-four-points-of-one-circle", concyclic ] do
               yield case ("Sphere.weight-" + what) "Sphere.weight" [ "x", S sphere ]
@@ -1551,12 +1577,14 @@ module GeometricAlgebraVectors =
               case
                   "Sphere.meet-of-two-spheres-that-cross"
                   "Sphere.meet"
-                  [ "x", S unitSphere; "y", S(ok (Sphere.ofCentreRadius (1.0, 0.0, 0.0) 1.0)) ]
+                  [ "x", S unitSphere
+                    "y", S(ok (Sphere.ofCentreRadius (xyz (1.0, 0.0, 0.0)) 1.0)) ]
           yield
               case
                   "Sphere.meet-of-two-spheres-that-touch"
                   "Sphere.meet"
-                  [ "x", S unitSphere; "y", S(ok (Sphere.ofCentreRadius (2.0, 0.0, 0.0) 1.0)) ]
+                  [ "x", S unitSphere
+                    "y", S(ok (Sphere.ofCentreRadius (xyz (2.0, 0.0, 0.0)) 1.0)) ]
           yield case "Sphere.meet-of-two-spheres-apart" "Sphere.meet" [ "x", S unitSphere; "y", S farSphere ]
           yield case "Sphere.meet-of-one-sphere-twice" "Sphere.meet" [ "x", S unitSphere; "y", S unitSphere ]
           yield case "Sphere.meetPlane-through-the-centre" "Sphere.meetPlane" [ "x", S unitSphere; "y", PL floor0 ]
@@ -2185,16 +2213,16 @@ module GeometricAlgebraVectors =
         let bivector = (d.Scaled -1 2, d.Scaled -1 2, d.Scaled -1 2)
         let vector = triple ()
         let parameter = d.Scaled -1 1
-        let rotor1 = ok (Rotor.ofAxisAngle axis1 angle1)
-        let rotor2 = ok (Rotor.ofAxisAngle axis2 angle2)
-        let translator1 = ok (Translator.ofVector t1)
-        let translator2 = ok (Translator.ofVector t2)
-        let motor1 = ok (Motor.ofScrew point1 direction1 screwAngle1 distance1)
-        let motor2 = ok (Motor.ofScrew point2 direction2 screwAngle2 distance2)
-        let dilator1 = ok (Dilator.ofCentreFactor centre1 factor1)
-        let dilator2 = ok (Dilator.ofCentreFactor centre2 factor2)
-        let reflection1 = ok (Reflection.ofNormalDistance normal1 delta1)
-        let reflection2 = ok (Reflection.ofNormalDistance normal2 delta2)
+        let rotor1 = ok (Rotor.ofAxisAngle (xyz axis1) angle1)
+        let rotor2 = ok (Rotor.ofAxisAngle (xyz axis2) angle2)
+        let translator1 = ok (Translator.ofVector (xyz t1))
+        let translator2 = ok (Translator.ofVector (xyz t2))
+        let motor1 = ok (Motor.ofScrew (xyz point1) (xyz direction1) screwAngle1 distance1)
+        let motor2 = ok (Motor.ofScrew (xyz point2) (xyz direction2) screwAngle2 distance2)
+        let dilator1 = ok (Dilator.ofCentreFactor (xyz centre1) factor1)
+        let dilator2 = ok (Dilator.ofCentreFactor (xyz centre2) factor2)
+        let reflection1 = ok (Reflection.ofNormalDistance (xyz normal1) delta1)
+        let reflection2 = ok (Reflection.ofNormalDistance (xyz normal2) delta2)
         let rotorA = taken (rotorValues rotor1)
         let rotorB = taken (rotorValues rotor2)
         let translatorA = taken (translatorValues translator1)
@@ -2276,18 +2304,25 @@ module GeometricAlgebraVectors =
           yield g "Motor.log" "" [ "v", MO m.Motor1 ]
           yield g "Motor.log" "of-a-scaled-motor-" [ "v", Coefficients(fst (m.Taken "Motor")) ]
           yield g "Motor.interpolate" "" [ "t", N m.Parameter; "first", MO m.Motor1; "second", MO m.Motor2 ]
-          yield g "Motor.ofMatrix" "" [ "tau", N(pow2 -40); "matrix", Coefficients(ok (Motor.toMatrix m.Motor1)) ]
+
+          yield
+              g
+                  "Motor.ofMatrix"
+                  ""
+                  [ "tau", N(pow2 -40)
+                    "matrix", Coefficients(entries (ok (Motor.toMatrix m.Motor1))) ]
 
           yield
               g
                   "Motor.ofMatrix"
                   "of-a-dilation-"
-                  [ "tau", N(pow2 -40); "matrix", Coefficients(ok (Dilator.toMatrix m.Dilator1)) ]
+                  [ "tau", N(pow2 -40)
+                    "matrix", Coefficients(entries (ok (Dilator.toMatrix m.Dilator1))) ]
 
           // The same motion's matrix made no similarity three ways, each refused with a measure a
           // drawn matrix gives general bits: its first column negated; its second slanted towards its
           // first by `2^-25` of it, which keeps its length within the threshold; its third stretched.
-          let drawnMatrix = ok (Motor.toMatrix m.Motor1)
+          let drawnMatrix = entries (ok (Motor.toMatrix m.Motor1))
 
           let remade (what: string) (f: int -> float -> float) : Case =
               g "Motor.ofMatrix" what [ "tau", N(pow2 -40); "matrix", Coefficients(Array.mapi f drawnMatrix) ]
@@ -2399,8 +2434,8 @@ module GeometricAlgebraVectors =
     let private versorHard: Case list =
         let max = Double.MaxValue
         let h (op: string) (what: string) (input: (string * Operand) list) : Case = case (op + "-" + what) op input
-        let unitRotor = ok (Rotor.ofAxisAngle (0.0, 0.0, 1.0) 1.0)
-        let quarter = ok (Rotor.ofAxisAngle (0.0, 0.0, 1.0) (pow2 -2))
+        let unitRotor = ok (Rotor.ofAxisAngle (xyz (0.0, 0.0, 1.0)) 1.0)
+        let quarter = ok (Rotor.ofAxisAngle (xyz (0.0, 0.0, 1.0)) (pow2 -2))
         let identityRotor = [| 1.0; 0.0; 0.0; 0.0 |]
         let identityMotor = [| 1.0; 0.0; 0.0; 0.0; 0.0; 0.0; 0.0; 0.0 |]
         let y, x = arcTangentOffByOne
@@ -2481,7 +2516,7 @@ module GeometricAlgebraVectors =
                       name
                       [ "t", N t
                         "first", RO quarter
-                        "second", RO(ok (Rotor.ofAxisAngle (1.0, 2.0, 2.0) 2.0)) ]
+                        "second", RO(ok (Rotor.ofAxisAngle (xyz (1.0, 2.0, 2.0)) 2.0)) ]
 
           yield
               h
@@ -2584,33 +2619,34 @@ module GeometricAlgebraVectors =
               h
                   "Rotor.compose"
                   "applies-the-second-operand-first"
-                  [ "b", RO quarter; "a", RO(ok (Rotor.ofAxisAngle (1.0, 0.0, 0.0) 1.0)) ]
+                  [ "b", RO quarter; "a", RO(ok (Rotor.ofAxisAngle (xyz (1.0, 0.0, 0.0)) 1.0)) ]
 
           yield
               h
                   "Rotor.compose"
                   "in-the-other-order"
-                  [ "b", RO(ok (Rotor.ofAxisAngle (1.0, 0.0, 0.0) 1.0)); "a", RO quarter ]
+                  [ "b", RO(ok (Rotor.ofAxisAngle (xyz (1.0, 0.0, 0.0)) 1.0)); "a", RO quarter ]
 
           yield
               h
                   "Rotor.compose"
                   "of-a-rotor-with-its-reverse"
-                  [ "b", RO unitRotor; "a", RO(ok (Rotor.ofAxisAngle (0.0, 0.0, 1.0) -1.0)) ]
+                  [ "b", RO unitRotor
+                    "a", RO(ok (Rotor.ofAxisAngle (xyz (0.0, 0.0, 1.0)) -1.0)) ]
 
           yield
               h
                   "Translator.compose"
                   "with-its-opposite-is-the-identity"
-                  [ "b", TR(ok (Translator.ofVector (-1.5, 2.0, -0.25)))
-                    "a", TR(ok (Translator.ofVector (1.5, -2.0, 0.25))) ]
+                  [ "b", TR(ok (Translator.ofVector (xyz (-1.5, 2.0, -0.25))))
+                    "a", TR(ok (Translator.ofVector (xyz (1.5, -2.0, 0.25)))) ]
 
           yield
               h
                   "Translator.compose"
                   "adds-the-two-vectors"
-                  [ "b", TR(ok (Translator.ofVector (1.0, 2.0, 3.0)))
-                    "a", TR(ok (Translator.ofVector (0.5, -4.0, 8.0))) ]
+                  [ "b", TR(ok (Translator.ofVector (xyz (1.0, 2.0, 3.0))))
+                    "a", TR(ok (Translator.ofVector (xyz (0.5, -4.0, 8.0)))) ]
 
           for name, second, first in
               [ "of-x1-then-x2-is-minus-one-at-index-10", (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)
@@ -2620,21 +2656,21 @@ module GeometricAlgebraVectors =
                   h
                       "Reflection.compose"
                       name
-                      [ "b", RE(ok (Reflection.ofNormalDistance second 0.0))
-                        "a", RE(ok (Reflection.ofNormalDistance first 0.0)) ]
+                      [ "b", RE(ok (Reflection.ofNormalDistance (xyz second) 0.0))
+                        "a", RE(ok (Reflection.ofNormalDistance (xyz first) 0.0)) ]
 
           yield
               h
                   "Reflection.compose"
                   "of-two-parallel-planes-is-a-translation"
-                  [ "b", RE(ok (Reflection.ofNormalDistance (0.0, 0.0, 1.0) 3.0))
-                    "a", RE(ok (Reflection.ofNormalDistance (0.0, 0.0, 1.0) 1.0)) ]
+                  [ "b", RE(ok (Reflection.ofNormalDistance (xyz (0.0, 0.0, 1.0)) 3.0))
+                    "a", RE(ok (Reflection.ofNormalDistance (xyz (0.0, 0.0, 1.0)) 1.0)) ]
 
           yield
               h
                   "Motor.compose"
                   "of-a-translator-and-a-rotor-is-the-rotation-first"
-                  [ "b", MO(Motor.ofTranslator (ok (Translator.ofVector (1.0, 2.0, 3.0))))
+                  [ "b", MO(Motor.ofTranslator (ok (Translator.ofVector (xyz (1.0, 2.0, 3.0)))))
                     "a", MO(Motor.ofRotor quarter) ]
 
           yield
@@ -2642,14 +2678,14 @@ module GeometricAlgebraVectors =
                   "Motor.ofRotorTranslator"
                   "is-the-rotation-and-then-the-translation"
                   [ "rotor", RO quarter
-                    "translator", TR(ok (Translator.ofVector (1.0, 2.0, 3.0))) ]
+                    "translator", TR(ok (Translator.ofVector (xyz (1.0, 2.0, 3.0)))) ]
 
           yield
               h
                   "Dilator.compose"
                   "of-two-about-one-centre-multiplies-the-factors"
-                  [ "b", DI(ok (Dilator.ofCentreFactor (1.0, 0.0, 0.0) 4.0))
-                    "a", DI(ok (Dilator.ofCentreFactor (1.0, 0.0, 0.0) 0.25)) ]
+                  [ "b", DI(ok (Dilator.ofCentreFactor (xyz (1.0, 0.0, 0.0)) 4.0))
+                    "a", DI(ok (Dilator.ofCentreFactor (xyz (1.0, 0.0, 0.0)) 0.25)) ]
 
           // ---- a translator
           yield h "Translator.ofVector" "halves-and-negates" [ "t", v3 1.0 -2.0 0.5 ]
@@ -2815,7 +2851,7 @@ module GeometricAlgebraVectors =
               h
                   "Motor.log"
                   "of-a-translator-is-its-vector-part-itself"
-                  [ "v", MO(Motor.ofTranslator (ok (Translator.ofVector (2.0, -4.0, 6.0)))) ]
+                  [ "v", MO(Motor.ofTranslator (ok (Translator.ofVector (xyz (2.0, -4.0, 6.0))))) ]
 
           yield
               h
@@ -2835,7 +2871,7 @@ module GeometricAlgebraVectors =
               h
                   "Motor.log"
                   "of-a-screw-about-a-line-parallel-to-e3"
-                  [ "v", MO(ok (Motor.ofScrew (1.0, 0.0, 0.0) (0.0, 0.0, 1.0) 1.0 5.0)) ]
+                  [ "v", MO(ok (Motor.ofScrew (xyz (1.0, 0.0, 0.0)) (xyz (0.0, 0.0, 1.0)) 1.0 5.0)) ]
 
           yield h "Motor.log" "of-a-rotor-has-no-vector" [ "v", MO(Motor.ofRotor quarter) ]
 
@@ -2886,16 +2922,16 @@ module GeometricAlgebraVectors =
                       "Motor.interpolate"
                       name
                       [ "t", N t
-                        "first", MO(ok (Motor.ofScrew (1.0, 0.0, 0.0) (0.0, 0.0, 1.0) 1.0 5.0))
-                        "second", MO(ok (Motor.ofScrew (0.0, 2.0, 0.0) (1.0, 2.0, 2.0) -2.0 1.0)) ]
+                        "first", MO(ok (Motor.ofScrew (xyz (1.0, 0.0, 0.0)) (xyz (0.0, 0.0, 1.0)) 1.0 5.0))
+                        "second", MO(ok (Motor.ofScrew (xyz (0.0, 2.0, 0.0)) (xyz (1.0, 2.0, 2.0)) -2.0 1.0)) ]
 
           yield
               h
                   "Motor.interpolate"
                   "between-two-translators-is-a-translator"
                   [ "t", N 0.25
-                    "first", MO(Motor.ofTranslator (ok (Translator.ofVector (1.0, 2.0, 3.0))))
-                    "second", MO(Motor.ofTranslator (ok (Translator.ofVector (5.0, -2.0, 7.0)))) ]
+                    "first", MO(Motor.ofTranslator (ok (Translator.ofVector (xyz (1.0, 2.0, 3.0)))))
+                    "second", MO(Motor.ofTranslator (ok (Translator.ofVector (xyz (5.0, -2.0, 7.0))))) ]
 
           yield
               h
@@ -2974,7 +3010,7 @@ module GeometricAlgebraVectors =
               h
                   "Dilator.applyToPoint"
                   "by-four-divides-the-weight-by-four"
-                  [ "v", DI(ok (Dilator.ofCentreFactor (1.0, 1.0, 1.0) 4.0))
+                  [ "v", DI(ok (Dilator.ofCentreFactor (xyz (1.0, 1.0, 1.0)) 4.0))
                     "x", P(u 2.0 1.0 0.0) ]
 
           yield
@@ -2982,7 +3018,7 @@ module GeometricAlgebraVectors =
                   "Dilator.applyToSphere"
                   "by-four-scales-the-radius"
                   [ "v", DI(ok (Dilator.ofFactor 4.0))
-                    "x", S(ok (Sphere.ofCentreRadius (1.0, 0.0, 0.0) 1.0)) ]
+                    "x", S(ok (Sphere.ofCentreRadius (xyz (1.0, 0.0, 0.0)) 1.0)) ]
 
           // ---- a reflection
           yield
@@ -3007,13 +3043,15 @@ module GeometricAlgebraVectors =
               h
                   "Reflection.applyToPoint"
                   "in-the-plane-x3-equals-one"
-                  [ "v", RE(ok (Reflection.ofNormalDistance (0.0, 0.0, 1.0) 1.0)); "x", P p ]
+                  [ "v", RE(ok (Reflection.ofNormalDistance (xyz (0.0, 0.0, 1.0)) 1.0))
+                    "x", P p ]
 
           yield
               h
                   "Reflection.applyToLine"
                   "reverses-the-first-axis-in-the-plane-x1-equals-zero"
-                  [ "v", RE(ok (Reflection.ofNormalDistance (1.0, 0.0, 0.0) 0.0)); "x", L xAxis ]
+                  [ "v", RE(ok (Reflection.ofNormalDistance (xyz (1.0, 0.0, 0.0)) 0.0))
+                    "x", L xAxis ]
 
           // ---- applying: the reverse and never the inverse, and nothing normalised
           yield h "Rotor.applyToPoint" "about-e3-takes-e1-towards-e2" [ "v", RO unitRotor; "x", P(u 1.0 0.0 0.0) ]
@@ -3028,7 +3066,8 @@ module GeometricAlgebraVectors =
               h
                   "Translator.applyToPoint"
                   "moves-a-point-by-the-vector"
-                  [ "v", TR(ok (Translator.ofVector (1.0, 2.0, 3.0))); "x", P(u 1.0 1.0 1.0) ]
+                  [ "v", TR(ok (Translator.ofVector (xyz (1.0, 2.0, 3.0))))
+                    "x", P(u 1.0 1.0 1.0) ]
 
           yield
               h
@@ -3040,15 +3079,15 @@ module GeometricAlgebraVectors =
               h
                   "Motor.applyToPoint"
                   "is-the-rotation-and-then-the-translation"
-                  [ "v", MO(Motor.ofRotorTranslator quarter (ok (Translator.ofVector (1.0, 2.0, 3.0))))
+                  [ "v", MO(Motor.ofRotorTranslator quarter (ok (Translator.ofVector (xyz (1.0, 2.0, 3.0)))))
                     "x", P(u 1.0 0.0 0.0) ]
 
           yield
               h
                   "Motor.applyToLine"
                   "of-a-screw-keeps-its-own-axis"
-                  [ "v", MO(ok (Motor.ofScrew (1.0, 0.0, 0.0) (0.0, 0.0, 1.0) 1.0 5.0))
-                    "x", L(ok (Line.ofPointDirection (1.0, 0.0, 0.0) (0.0, 0.0, 1.0))) ]
+                  [ "v", MO(ok (Motor.ofScrew (xyz (1.0, 0.0, 0.0)) (xyz (0.0, 0.0, 1.0)) 1.0 5.0))
+                    "x", L(ok (Line.ofPointDirection (xyz (1.0, 0.0, 0.0)) (xyz (0.0, 0.0, 1.0)))) ]
 
           yield
               h
@@ -3149,16 +3188,19 @@ module GeometricAlgebraVectors =
               h
                   "Translator.toMatrix"
                   "holds-the-vector-in-its-last-column"
-                  [ "v", TR(ok (Translator.ofVector (1.0, 2.0, 3.0))) ]
+                  [ "v", TR(ok (Translator.ofVector (xyz (1.0, 2.0, 3.0)))) ]
 
           yield
               h
                   "Motor.toMatrix"
                   "of-a-screw-about-a-line-parallel-to-e3"
-                  [ "v", MO(ok (Motor.ofScrew (1.0, 0.0, 0.0) (0.0, 0.0, 1.0) 1.0 5.0)) ]
+                  [ "v", MO(ok (Motor.ofScrew (xyz (1.0, 0.0, 0.0)) (xyz (0.0, 0.0, 1.0)) 1.0 5.0)) ]
 
           yield
-              h "Dilator.toMatrix" "by-four-about-a-point" [ "v", DI(ok (Dilator.ofCentreFactor (1.0, 1.0, 1.0) 4.0)) ]
+              h
+                  "Dilator.toMatrix"
+                  "by-four-about-a-point"
+                  [ "v", DI(ok (Dilator.ofCentreFactor (xyz (1.0, 1.0, 1.0)) 4.0)) ]
 
           yield h "Dilator.toMatrix" "of-a-zero-weight" [ "v", Coefficients [| 1.0; 1.0; 0.0; 0.0; 0.0 |] ]
 
@@ -3243,7 +3285,8 @@ module GeometricAlgebraVectors =
           // sums of squares: at `2^-519` it is read; at `2^-530` the squares are subnormal, their
           // rounding is the statistic, and the refusal's name does not describe the matrix; at
           // `2^-537` a square is zero.
-          let turned = ok (Rotor.toMatrix (ok (Rotor.ofAxisAngle (1.0, 2.0, 2.0) 1.0)))
+          let turned =
+              entries (ok (Rotor.toMatrix (ok (Rotor.ofAxisAngle (xyz (1.0, 2.0, 2.0)) 1.0))))
 
           for name, power in
               [ "of-a-rotation-at-the-smallest-scale-it-reads", -519
@@ -3275,15 +3318,11 @@ module GeometricAlgebraVectors =
 
           yield m "of-an-infinite-entry" 0.0 (withEntry 12 inf identityMatrix)
           yield m "of-an-entry-that-is-no-number" 0.0 (withEntry 5 nan identityMatrix)
-          yield m "of-fifteen-entries" 0.0 (Array.sub identityMatrix 0 15)
-          yield m "of-seventeen-entries" 0.0 (Array.append identityMatrix [| 0.0 |])
-          yield m "of-no-entry" 0.0 [||]
           yield m "of-a-negative-threshold" -1.0 identityMatrix
           yield m "of-a-negative-zero-threshold" -0.0 identityMatrix
           yield m "of-an-infinite-threshold" inf identityMatrix
           yield m "of-a-threshold-that-is-no-number" nan identityMatrix
-          yield m "refuses-the-threshold-before-the-matrix" -1.0 [||]
-          yield m "refuses-the-length-before-an-entry" 0.0 [| nan |]
+          yield m "refuses-the-threshold-before-an-entry" -1.0 (withEntry 5 nan identityMatrix)
           yield m "refuses-an-entry-before-the-last-row" 0.0 (identityMatrix |> withEntry 3 1.0 |> withEntry 0 inf)
 
           // A statistic at its threshold, from within and from above.
@@ -3305,7 +3344,7 @@ module GeometricAlgebraVectors =
 
           // A statistic that equals its threshold is within it.
           let ownThreshold (matrix: float[]) : float =
-              match Motor.ofMatrix 0.0 matrix with
+              match Motor.ofMatrix 0.0 (mat4 matrix) with
               | Error(MatrixRefusal.NotOneLength q)
               | Error(MatrixRefusal.NotOrthogonal q) -> if q < 0.0 then -q else q
               | _ -> failwith "an authored matrix was not refused for a statistic"
@@ -3484,6 +3523,9 @@ module GeometricAlgebraVectors =
         CorpusCell.List [ for x in xs -> floatCell x ]
 
     let tripleCell (a: float, b: float, c: float) : CorpusCell = floatsCell [| a; b; c |]
+
+    /// A `Vec3` as the vectors write a triple: `X`, `Y`, `Z`.
+    let vec3Cell (v: Fuaran.Compute.VectorAlgebra.Vec3) : CorpusCell = tripleCell (v.X, v.Y, v.Z)
     let pointCell (p: Point) : CorpusCell = floatsCell (pointValues p)
     let pairCell (x: PointPair) : CorpusCell = floatsCell (pairValues x)
     let circleCell (x: Circle) : CorpusCell = floatsCell (circleValues x)
@@ -3535,7 +3577,7 @@ module GeometricAlgebraVectors =
     let pairKindCell (kind: PointPairKind) : CorpusCell =
         match kind with
         | PointPairKind.Round reality -> round reality
-        | PointPairKind.FlatPoint(a, b, c) -> kindCell "FlatPoint" [ "point", tripleCell (a, b, c) ]
+        | PointPairKind.FlatPoint point -> kindCell "FlatPoint" [ "point", vec3Cell point ]
         | PointPairKind.AtInfinity -> kindCell "AtInfinity" []
         | PointPairKind.Zero -> kindCell "Zero" []
         | PointPairKind.NoObject -> kindCell "NoObject" []
@@ -3566,9 +3608,9 @@ module GeometricAlgebraVectors =
     let pairPointsCell (points: PairPoints) : CorpusCell =
         match points with
         | PairPoints.Real(first, second) -> kindCell "Real" [ "first", pointCell first; "second", pointCell second ]
-        | PairPoints.Tangent(a, b, c) -> kindCell "Tangent" [ "centre", tripleCell (a, b, c) ]
+        | PairPoints.Tangent centre -> kindCell "Tangent" [ "centre", vec3Cell centre ]
         | PairPoints.Imaginary(centre, squaredRadius) ->
-            kindCell "Imaginary" [ "centre", tripleCell centre; "squaredRadius", floatCell squaredRadius ]
+            kindCell "Imaginary" [ "centre", vec3Cell centre; "squaredRadius", floatCell squaredRadius ]
 
     let lineMeetCell (met: LineMeet) : CorpusCell =
         match met with
@@ -3603,8 +3645,8 @@ module GeometricAlgebraVectors =
         | "Blade.meet" -> multivectorCell (Blade.meet (mv c "a") (mv c "b"))
         | "Blade.inverse" -> resultCell multivectorCell (Blade.inverse (mv c "a"))
         | "Blade.meetWithin" -> resultCell multivectorCell (Blade.meetWithin (mv c "j") (mv c "a") (mv c "b"))
-        | "Point.up" -> resultCell pointCell (Point.up (triple c "x"))
-        | "Point.coordinates" -> resultCell tripleCell (Point.coordinates (point "x"))
+        | "Point.up" -> resultCell pointCell (Point.up (xyz (triple c "x")))
+        | "Point.coordinates" -> resultCell vec3Cell (Point.coordinates (point "x"))
         | "Point.weight" -> floatCell (Point.weight (point "x"))
         | "Point.normalise" -> resultCell pointCell (Point.normalise (point "x"))
         | "Point.toMultivector" -> multivectorCell (Point.toMultivector (point "x"))
@@ -3612,19 +3654,20 @@ module GeometricAlgebraVectors =
         | "PointPair.through" -> pairCell (PointPair.through (point "p") (point "q"))
         | "PointPair.weight" -> floatCell (PointPair.weight (pair ()))
         | "PointPair.normalise" -> resultCell pairCell (PointPair.normalise (pair ()))
-        | "PointPair.centre" -> resultCell tripleCell (PointPair.centre (pair ()))
+        | "PointPair.centre" -> resultCell vec3Cell (PointPair.centre (pair ()))
         | "PointPair.squaredRadius" -> resultCell floatCell (PointPair.squaredRadius (pair ()))
         | "PointPair.points" -> resultCell pairPointsCell (PointPair.points (tau ()) (pair ()))
         | "PointPair.kind" -> resultCell pairKindCell (PointPair.kind (tau ()) (pair ()))
         | "PointPair.toMultivector" -> multivectorCell (PointPair.toMultivector (pair ()))
         | "PointPair.ofMultivector" -> pairCell (PointPair.ofMultivector (mv c "a"))
         | "Line.through" -> lineCell (Line.through (point "p") (point "q"))
-        | "Line.ofPointDirection" -> resultCell lineCell (Line.ofPointDirection (triple c "p") (triple c "d"))
+        | "Line.ofPointDirection" ->
+            resultCell lineCell (Line.ofPointDirection (xyz (triple c "p")) (xyz (triple c "d")))
         | "Line.weight" -> floatCell (Line.weight (line "x"))
         | "Line.normalise" -> resultCell lineCell (Line.normalise (line "x"))
-        | "Line.direction" -> tripleCell (Line.direction (line "x"))
+        | "Line.direction" -> vec3Cell (Line.direction (line "x"))
         | "Line.moment" -> tripleCell (Line.moment (line "x"))
-        | "Line.nearestPoint" -> resultCell tripleCell (Line.nearestPoint (line "x"))
+        | "Line.nearestPoint" -> resultCell vec3Cell (Line.nearestPoint (line "x"))
         | "Line.kind" -> resultCell flatKindCell (Line.kind (tau ()) (line "x"))
         | "Line.meet" -> resultCell lineMeetCell (Line.meet (tau ()) (line "x") (line "y"))
         | "Line.meetPlane" -> pairCell (Line.meetPlane (line "x") (plane "y"))
@@ -3635,10 +3678,10 @@ module GeometricAlgebraVectors =
         | "Circle.ofCentreRadiusNormal" ->
             resultCell
                 circleCell
-                (Circle.ofCentreRadiusNormal (triple c "centre") (number c "radius") (triple c "normal"))
+                (Circle.ofCentreRadiusNormal (xyz (triple c "centre")) (number c "radius") (xyz (triple c "normal")))
         | "Circle.weight" -> floatCell (Circle.weight (circle ()))
         | "Circle.normalise" -> resultCell circleCell (Circle.normalise (circle ()))
-        | "Circle.centre" -> resultCell tripleCell (Circle.centre (circle ()))
+        | "Circle.centre" -> resultCell vec3Cell (Circle.centre (circle ()))
         | "Circle.squaredRadius" -> resultCell floatCell (Circle.squaredRadius (circle ()))
         | "Circle.kind" -> resultCell circleKindCell (Circle.kind (tau ()) (circle ()))
         | "Circle.plane" -> planeCell (Circle.plane (circle ()))
@@ -3648,12 +3691,12 @@ module GeometricAlgebraVectors =
         | "Circle.ofMultivector" -> circleCell (Circle.ofMultivector (mv c "a"))
         | "Plane.through" -> planeCell (Plane.through (point "p") (point "q") (point "r"))
         | "Plane.ofNormalDistance" ->
-            resultCell planeCell (Plane.ofNormalDistance (triple c "normal") (number c "distance"))
+            resultCell planeCell (Plane.ofNormalDistance (xyz (triple c "normal")) (number c "distance"))
         | "Plane.weight" -> floatCell (Plane.weight (plane "x"))
         | "Plane.normalise" -> resultCell planeCell (Plane.normalise (plane "x"))
-        | "Plane.normal" -> tripleCell (Plane.normal (plane "x"))
+        | "Plane.normal" -> vec3Cell (Plane.normal (plane "x"))
         | "Plane.distance" -> floatCell (Plane.distance (plane "x"))
-        | "Plane.nearestPoint" -> resultCell tripleCell (Plane.nearestPoint (plane "x"))
+        | "Plane.nearestPoint" -> resultCell vec3Cell (Plane.nearestPoint (plane "x"))
         | "Plane.kind" -> resultCell flatKindCell (Plane.kind (tau ()) (plane "x"))
         | "Plane.meet" -> lineCell (Plane.meet (plane "x") (plane "y"))
         | "Plane.signedDistance" -> resultCell floatCell (Plane.signedDistance (point "p") (plane "x"))
@@ -3662,10 +3705,10 @@ module GeometricAlgebraVectors =
         | "Plane.ofMultivector" -> planeCell (Plane.ofMultivector (mv c "a"))
         | "Sphere.through" -> sphereCell (Sphere.through (point "p") (point "q") (point "r") (point "s"))
         | "Sphere.ofCentreRadius" ->
-            resultCell sphereCell (Sphere.ofCentreRadius (triple c "centre") (number c "radius"))
+            resultCell sphereCell (Sphere.ofCentreRadius (xyz (triple c "centre")) (number c "radius"))
         | "Sphere.weight" -> floatCell (Sphere.weight (sphere "x"))
         | "Sphere.normalise" -> resultCell sphereCell (Sphere.normalise (sphere "x"))
-        | "Sphere.centre" -> resultCell tripleCell (Sphere.centre (sphere "x"))
+        | "Sphere.centre" -> resultCell vec3Cell (Sphere.centre (sphere "x"))
         | "Sphere.squaredRadius" -> resultCell floatCell (Sphere.squaredRadius (sphere "x"))
         | "Sphere.kind" -> resultCell sphereKindCell (Sphere.kind (tau ()) (sphere "x"))
         | "Sphere.meet" -> circleCell (Sphere.meet (sphere "x") (sphere "y"))
@@ -3685,8 +3728,8 @@ module GeometricAlgebraVectors =
     let reflectionCell (x: Reflection) : CorpusCell = floatsCell (reflectionValues x)
 
     /// A motor's logarithm: `{ bivector, vector }`, three coefficients each.
-    let bivectorAndVectorCell (b: float * float * float, v: float * float * float) : CorpusCell =
-        CorpusCell.Row [ "bivector", tripleCell b; "vector", tripleCell v ]
+    let bivectorAndVectorCell (b: float * float * float, v: Fuaran.Compute.VectorAlgebra.Vec3) : CorpusCell =
+        CorpusCell.Row [ "bivector", tripleCell b; "vector", vec3Cell v ]
 
     /// A matrix read back: `{ motor, factor }`, or `{ refused: <the case> }` with the measure that
     /// failed where the case carries one.
@@ -3702,7 +3745,6 @@ module GeometricAlgebraVectors =
         match r with
         | Ok(motor, factor) -> CorpusCell.Row [ "motor", motorCell motor; "factor", floatCell factor ]
         | Error MatrixRefusal.InvalidThreshold -> refused "InvalidThreshold" None
-        | Error MatrixRefusal.NotSixteenEntries -> refused "NotSixteenEntries" None
         | Error MatrixRefusal.NonFiniteEntry -> refused "NonFiniteEntry" None
         | Error MatrixRefusal.NotAffine -> refused "NotAffine" None
         | Error MatrixRefusal.ZeroDivisor -> refused "ZeroDivisor" None
@@ -3719,14 +3761,14 @@ module GeometricAlgebraVectors =
     /// A versor case's answer, by calling the package's published function.
     let private versorAnswer (c: Case) : CorpusCell =
         match c.Op with
-        | "Rotor.ofAxisAngle" -> resultCell rotorCell (Rotor.ofAxisAngle (triple c "axis") (number c "angle"))
+        | "Rotor.ofAxisAngle" -> resultCell rotorCell (Rotor.ofAxisAngle (xyz (triple c "axis")) (number c "angle"))
         | "Rotor.exp" -> resultCell rotorCell (Rotor.exp (triple c "bivector"))
         | "Rotor.log" -> resultCell tripleCell (Rotor.log (rotorOf (floats c "v")))
         | "Rotor.interpolate" ->
             resultCell
                 rotorCell
                 (Rotor.interpolate (number c "t") (rotorOf (floats c "first")) (rotorOf (floats c "second")))
-        | "Translator.ofVector" -> resultCell translatorCell (Translator.ofVector (triple c "t"))
+        | "Translator.ofVector" -> resultCell translatorCell (Translator.ofVector (xyz (triple c "t")))
         | "Motor.ofRotorTranslator" ->
             motorCell (Motor.ofRotorTranslator (rotorOf (floats c "rotor")) (translatorOf (floats c "translator")))
         | "Motor.ofRotor" -> motorCell (Motor.ofRotor (rotorOf (floats c "rotor")))
@@ -3734,21 +3776,25 @@ module GeometricAlgebraVectors =
         | "Motor.ofScrew" ->
             resultCell
                 motorCell
-                (Motor.ofScrew (triple c "point") (triple c "direction") (number c "angle") (number c "distance"))
+                (Motor.ofScrew
+                    (xyz (triple c "point"))
+                    (xyz (triple c "direction"))
+                    (number c "angle")
+                    (number c "distance"))
         | "Motor.ofLine" ->
             resultCell motorCell (Motor.ofLine (lineOf (floats c "line")) (number c "angle") (number c "distance"))
-        | "Motor.exp" -> resultCell motorCell (Motor.exp (triple c "bivector") (triple c "vector"))
+        | "Motor.exp" -> resultCell motorCell (Motor.exp (triple c "bivector") (xyz (triple c "vector")))
         | "Motor.log" -> resultCell bivectorAndVectorCell (Motor.log (motorOf (floats c "v")))
         | "Motor.interpolate" ->
             resultCell
                 motorCell
                 (Motor.interpolate (number c "t") (motorOf (floats c "first")) (motorOf (floats c "second")))
-        | "Motor.ofMatrix" -> motorAndFactorCell (Motor.ofMatrix (number c "tau") (floats c "matrix"))
+        | "Motor.ofMatrix" -> motorAndFactorCell (Motor.ofMatrix (number c "tau") (mat4 (floats c "matrix")))
         | "Dilator.ofFactor" -> resultCell dilatorCell (Dilator.ofFactor (number c "factor"))
         | "Dilator.ofCentreFactor" ->
-            resultCell dilatorCell (Dilator.ofCentreFactor (triple c "centre") (number c "factor"))
+            resultCell dilatorCell (Dilator.ofCentreFactor (xyz (triple c "centre")) (number c "factor"))
         | "Reflection.ofNormalDistance" ->
-            resultCell reflectionCell (Reflection.ofNormalDistance (triple c "normal") (number c "distance"))
+            resultCell reflectionCell (Reflection.ofNormalDistance (xyz (triple c "normal")) (number c "distance"))
         | "Rotor.applyToPoint" -> pointCell (Rotor.applyToPoint (rotorOf (floats c "v")) (pointOf (floats c "x")))
         | "Rotor.applyToPointPair" -> pairCell (Rotor.applyToPointPair (rotorOf (floats c "v")) (pairOf (floats c "x")))
         | "Rotor.applyToLine" -> lineCell (Rotor.applyToLine (rotorOf (floats c "v")) (lineOf (floats c "x")))
@@ -3758,7 +3804,7 @@ module GeometricAlgebraVectors =
         | "Rotor.normalise" -> resultCell rotorCell (Rotor.normalise (rotorOf (floats c "v")))
         | "Rotor.toMultivector" -> multivectorCell (Rotor.toMultivector (rotorOf (floats c "v")))
         | "Rotor.ofMultivector" -> rotorCell (Rotor.ofMultivector (mv c "a"))
-        | "Rotor.toMatrix" -> resultCell floatsCell (Rotor.toMatrix (rotorOf (floats c "v")))
+        | "Rotor.toMatrix" -> resultCell floatsCell (Rotor.toMatrix (rotorOf (floats c "v")) |> Result.map entries)
         | "Rotor.compose" -> rotorCell (Rotor.compose (rotorOf (floats c "b")) (rotorOf (floats c "a")))
         | "Translator.applyToPoint" ->
             pointCell (Translator.applyToPoint (translatorOf (floats c "v")) (pointOf (floats c "x")))
@@ -3775,7 +3821,8 @@ module GeometricAlgebraVectors =
         | "Translator.normalise" -> resultCell translatorCell (Translator.normalise (translatorOf (floats c "v")))
         | "Translator.toMultivector" -> multivectorCell (Translator.toMultivector (translatorOf (floats c "v")))
         | "Translator.ofMultivector" -> translatorCell (Translator.ofMultivector (mv c "a"))
-        | "Translator.toMatrix" -> resultCell floatsCell (Translator.toMatrix (translatorOf (floats c "v")))
+        | "Translator.toMatrix" ->
+            resultCell floatsCell (Translator.toMatrix (translatorOf (floats c "v")) |> Result.map entries)
         | "Translator.compose" ->
             translatorCell (Translator.compose (translatorOf (floats c "b")) (translatorOf (floats c "a")))
         | "Motor.applyToPoint" -> pointCell (Motor.applyToPoint (motorOf (floats c "v")) (pointOf (floats c "x")))
@@ -3787,7 +3834,7 @@ module GeometricAlgebraVectors =
         | "Motor.normalise" -> resultCell motorCell (Motor.normalise (motorOf (floats c "v")))
         | "Motor.toMultivector" -> multivectorCell (Motor.toMultivector (motorOf (floats c "v")))
         | "Motor.ofMultivector" -> motorCell (Motor.ofMultivector (mv c "a"))
-        | "Motor.toMatrix" -> resultCell floatsCell (Motor.toMatrix (motorOf (floats c "v")))
+        | "Motor.toMatrix" -> resultCell floatsCell (Motor.toMatrix (motorOf (floats c "v")) |> Result.map entries)
         | "Motor.compose" -> motorCell (Motor.compose (motorOf (floats c "b")) (motorOf (floats c "a")))
         | "Dilator.applyToPoint" -> pointCell (Dilator.applyToPoint (dilatorOf (floats c "v")) (pointOf (floats c "x")))
         | "Dilator.applyToPointPair" ->
@@ -3801,7 +3848,8 @@ module GeometricAlgebraVectors =
         | "Dilator.normalise" -> resultCell dilatorCell (Dilator.normalise (dilatorOf (floats c "v")))
         | "Dilator.toMultivector" -> multivectorCell (Dilator.toMultivector (dilatorOf (floats c "v")))
         | "Dilator.ofMultivector" -> dilatorCell (Dilator.ofMultivector (mv c "a"))
-        | "Dilator.toMatrix" -> resultCell floatsCell (Dilator.toMatrix (dilatorOf (floats c "v")))
+        | "Dilator.toMatrix" ->
+            resultCell floatsCell (Dilator.toMatrix (dilatorOf (floats c "v")) |> Result.map entries)
         | "Dilator.compose" -> dilatorCell (Dilator.compose (dilatorOf (floats c "b")) (dilatorOf (floats c "a")))
         | "Reflection.applyToPoint" ->
             pointCell (Reflection.applyToPoint (reflectionOf (floats c "v")) (pointOf (floats c "x")))

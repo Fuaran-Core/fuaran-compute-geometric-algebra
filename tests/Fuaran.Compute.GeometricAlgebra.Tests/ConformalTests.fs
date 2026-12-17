@@ -1587,16 +1587,16 @@ let tests =
                   | Ok x -> x
                   | Error refusal -> failtestf "refused: %A" refusal
 
-              let u (x: float) (y: float) (z: float) = ok (Point.up (x, y, z))
+              let u (x: float) (y: float) (z: float) = ok (Point.up (V.xyz (x, y, z)))
 
               let lineAt (h: float) =
-                  ok (Line.ofPointDirection (0.0, h, 0.0) (1.0, 0.0, 0.0))
+                  ok (Line.ofPointDirection (V.xyz (0.0, h, 0.0)) (V.xyz (1.0, 0.0, 0.0)))
 
               let planeAt (h: float) =
-                  ok (Plane.ofNormalDistance (0.0, 0.0, 1.0) h)
+                  ok (Plane.ofNormalDistance (V.xyz (0.0, 0.0, 1.0)) h)
 
               let sphereAt (x: float) =
-                  ok (Sphere.ofCentreRadius (x, 0.0, 0.0) 1.0)
+                  ok (Sphere.ofCentreRadius (V.xyz (x, 0.0, 0.0)) 1.0)
 
               let xAxis = lineAt 0.0
               let unitSphere = sphereAt 0.0
@@ -1610,13 +1610,15 @@ let tests =
               Expect.equal (within xAxis (lineAt 2.0)) PointPairKind.AtInfinity "two parallel lines meet at infinity"
 
               Expect.equal
-                  (within xAxis (ok (Line.ofPointDirection (2.0, -1.0, 0.0) (0.0, 1.0, 0.0))))
-                  (PointPairKind.FlatPoint(2.0, 0.0, 0.0))
+                  (within xAxis (ok (Line.ofPointDirection (V.xyz (2.0, -1.0, 0.0)) (V.xyz (0.0, 1.0, 0.0)))))
+                  (PointPairKind.FlatPoint(V.xyz (2.0, 0.0, 0.0)))
                   "two lines that cross meet in a point"
 
               Expect.equal (Line.meet 0.0 (lineAt 2.0) (lineAt 2.0)) (Ok LineMeet.SameLine) "one line twice"
 
-              match ok (Line.meet 0.0 xAxis (ok (Line.ofPointDirection (0.0, 0.0, 1.0) (0.0, 1.0, 0.0)))) with
+              match
+                  ok (Line.meet 0.0 xAxis (ok (Line.ofPointDirection (V.xyz (0.0, 0.0, 1.0)) (V.xyz (0.0, 1.0, 0.0)))))
+              with
               | LineMeet.Skew p ->
                   Expect.equal (p.N0, p.E1, p.E2, p.E3, p.NInf) (0.0, 0.0, 0.0, 0.0, -1.0) "skew: a multiple of n∞"
               | other -> failtestf "two skew lines answered %A" other
@@ -1625,7 +1627,7 @@ let tests =
               let apart = Sphere.meet unitSphere (sphereAt 3.0)
               Expect.equal (Circle.kind 0.0 apart) (Ok(CircleKind.Round Reality.Imaginary)) "two spheres apart"
               Expect.equal (Circle.squaredRadius apart) (Ok -1.25) "a negative squared radius is reported"
-              Expect.equal (Circle.centre apart) (Ok(1.5, 0.0, 0.0)) "and its centre is still known"
+              Expect.equal (Circle.centre apart) (Ok(V.xyz (1.5, 0.0, 0.0))) "and its centre is still known"
 
               Expect.equal
                   (Circle.kind 0.0 (Sphere.meet unitSphere (sphereAt 2.0)))
@@ -1641,7 +1643,7 @@ let tests =
               | CircleKind.Flat line ->
                   Expect.equal
                       (Line.direction line)
-                      (14.0, 28.0, 42.0)
+                      (V.xyz (14.0, 28.0, 42.0))
                       "three collinear points: the case carries the line"
               | other -> failtestf "three collinear points answered %A" other
 
@@ -1654,7 +1656,7 @@ let tests =
                   ok (Sphere.kind 0.0 (Sphere.through (u 0.0 0.0 0.0) (u 1.0 0.0 0.0) (u 0.0 1.0 0.0) (u 1.0 2.0 0.0)))
               with
               | SphereKind.Flat plane ->
-                  Expect.equal (Plane.normal plane) (0.0, 0.0, 1.0) "four coplanar points: the plane"
+                  Expect.equal (Plane.normal plane) (V.xyz (0.0, 0.0, 1.0)) "four coplanar points: the plane"
               | other -> failtestf "four coplanar points answered %A" other
 
               Expect.equal
@@ -1664,29 +1666,33 @@ let tests =
 
               // A line and a sphere.
               match
-                  ok (PointPair.points 0.0 (Line.meetSphere xAxis (ok (Sphere.ofCentreRadius (0.0, 0.0, 0.0) 5.0))))
+                  ok (
+                      PointPair.points
+                          0.0
+                          (Line.meetSphere xAxis (ok (Sphere.ofCentreRadius (V.xyz (0.0, 0.0, 0.0)) 5.0)))
+                  )
               with
               | PairPoints.Real(first, second) ->
                   Expect.equal
                       (Point.coordinates first, Point.coordinates second)
-                      (Ok(-5.0, 0.0, 0.0), Ok(5.0, 0.0, 0.0))
+                      (Ok(V.xyz (-5.0, 0.0, 0.0)), Ok(V.xyz (5.0, 0.0, 0.0)))
                       "a secant: two points, along the line's direction"
               | other -> failtestf "a secant answered %A" other
 
               Expect.equal
                   (PointPair.points 0.0 (Line.meetSphere (lineAt 1.0) unitSphere))
-                  (Ok(PairPoints.Tangent(0.0, 1.0, 0.0)))
+                  (Ok(PairPoints.Tangent(V.xyz (0.0, 1.0, 0.0))))
                   "a tangent: its one point"
 
               Expect.equal
                   (PointPair.points 0.0 (Line.meetSphere (lineAt 2.0) unitSphere))
-                  (Ok(PairPoints.Imaginary((0.0, 2.0, 0.0), -3.0)))
+                  (Ok(PairPoints.Imaginary((V.xyz (0.0, 2.0, 0.0)), -3.0)))
                   "a miss: the centre and the negative squared radius, and no root of it"
 
               // A line and a plane; two planes.
               Expect.equal
-                  (PointPair.kind 0.0 (Line.meetPlane xAxis (ok (Plane.ofNormalDistance (1.0, 0.0, 0.0) 3.0))))
-                  (Ok(PointPairKind.FlatPoint(3.0, 0.0, 0.0)))
+                  (PointPair.kind 0.0 (Line.meetPlane xAxis (ok (Plane.ofNormalDistance (V.xyz (1.0, 0.0, 0.0)) 3.0))))
+                  (Ok(PointPairKind.FlatPoint(V.xyz (3.0, 0.0, 0.0))))
                   "a line through a plane: the point"
 
               Expect.equal
@@ -1704,30 +1710,33 @@ let tests =
               Expect.equal (Line.kind 0.0 (Plane.meet (planeAt 1.0) (planeAt 1.0))) (Ok FlatKind.Zero) "one plane twice"
 
               // What is refused, by name.
-              Expect.equal (Point.up (nan, 0.0, 0.0)) (Error GeometryRefusal.NonFiniteCoordinate) "a NaN coordinate"
+              Expect.equal
+                  (Point.up (V.xyz (nan, 0.0, 0.0)))
+                  (Error GeometryRefusal.NonFiniteCoordinate)
+                  "a NaN coordinate"
 
               Expect.equal
-                  (Line.ofPointDirection (0.0, 0.0, 0.0) (0.0, 0.0, 0.0))
+                  (Line.ofPointDirection (V.xyz (0.0, 0.0, 0.0)) (V.xyz (0.0, 0.0, 0.0)))
                   (Error GeometryRefusal.ZeroDirection)
                   "a zero direction"
 
               Expect.equal
-                  (Plane.ofNormalDistance (infinity, 0.0, 0.0) 0.0)
+                  (Plane.ofNormalDistance (V.xyz (infinity, 0.0, 0.0)) 0.0)
                   (Error GeometryRefusal.NonFiniteDirection)
                   "an infinite normal"
 
               Expect.equal
-                  (Sphere.ofCentreRadius (0.0, 0.0, 0.0) -1.0)
+                  (Sphere.ofCentreRadius (V.xyz (0.0, 0.0, 0.0)) -1.0)
                   (Error GeometryRefusal.NegativeRadius)
                   "a negative radius"
 
               Expect.equal
-                  (Sphere.ofCentreRadius (0.0, 0.0, 0.0) nan)
+                  (Sphere.ofCentreRadius (V.xyz (0.0, 0.0, 0.0)) nan)
                   (Error GeometryRefusal.NonFiniteRadius)
                   "a NaN radius"
 
               Expect.equal
-                  (Plane.ofNormalDistance (0.0, 0.0, 1.0) infinity)
+                  (Plane.ofNormalDistance (V.xyz (0.0, 0.0, 1.0)) infinity)
                   (Error GeometryRefusal.NonFiniteDistance)
                   "an infinite distance"
 
@@ -1751,7 +1760,10 @@ let tests =
                     E1E3NInf = Double.MaxValue
                     E2E3NInf = 0.0 }
 
-              Expect.equal (Line.nearestPoint far) (Ok(infinity, 0.0, 0.0)) "a nearest point past the largest double"
+              Expect.equal
+                  (Line.nearestPoint far)
+                  (Ok(V.xyz (infinity, 0.0, 0.0)))
+                  "a nearest point past the largest double"
 
               Expect.equal
                   (Line.meet Double.MaxValue xAxis far)
@@ -1873,7 +1885,7 @@ let tests =
                   | Ok x -> x
                   | Error refusal -> failtestf "refused: %A" refusal
 
-              let u (x: float, y: float, z: float) = ok (Point.up (x, y, z))
+              let u (x: float, y: float, z: float) = ok (Point.up (V.xyz (x, y, z)))
 
               let p, q, r, s =
                   (1.0, -2.0, 3.0), (4.0, 0.0, -1.0), (-2.0, 5.0, 2.0), (0.0, 1.0, -4.0)
@@ -1890,12 +1902,12 @@ let tests =
 
               Expect.equal
                   (Line.direction (Line.through (u p) (u q)))
-                  (minus q p)
+                  (V.xyz (minus q p))
                   "a line through p and q has direction q − p"
 
               Expect.equal
                   (Plane.normal (Plane.through (u p) (u q) (u r)))
-                  normal
+                  (V.xyz normal)
                   "a plane's normal is (q − p) × (r − p)"
 
               Expect.equal
@@ -1906,18 +1918,18 @@ let tests =
               // A circle from parameters runs counter-clockwise about its normal: it is the circle through
               // three points taken in that order, divided by its weight.
               Expect.equal
-                  (Circle.ofCentreRadiusNormal (0.0, 0.0, 0.0) 1.0 (0.0, 0.0, 1.0))
+                  (Circle.ofCentreRadiusNormal (V.xyz (0.0, 0.0, 0.0)) 1.0 (V.xyz (0.0, 0.0, 1.0)))
                   (Circle.normalise (Circle.through (u (1.0, 0.0, 0.0)) (u (0.0, 1.0, 0.0)) (u (-1.0, 0.0, 0.0))))
                   "a circle from parameters is counter-clockwise about its normal"
 
               // The line built from a point and a direction is the line through two points of it.
               Expect.equal
-                  (Line.ofPointDirection (1.0, 1.0, 0.0) (2.0, 0.0, 0.0))
+                  (Line.ofPointDirection (V.xyz (1.0, 1.0, 0.0)) (V.xyz (2.0, 0.0, 0.0)))
                   (Line.normalise (Line.through (u (1.0, 1.0, 0.0)) (u (5.0, 1.0, 0.0))))
                   "a line from parameters has the direction given"
 
               Expect.equal
-                  (Plane.ofNormalDistance (0.0, 0.0, 4.0) 1.0 |> Result.map Plane.normal)
+                  (Plane.ofNormalDistance (V.xyz (0.0, 0.0, 4.0)) 1.0 |> Result.map Plane.normal)
                   (Ok(Plane.normal (Plane.through (u (0.0, 0.0, 1.0)) (u (1.0, 0.0, 1.0)) (u (0.0, 1.0, 1.0)))))
                   "a plane from parameters has the normal given"
 

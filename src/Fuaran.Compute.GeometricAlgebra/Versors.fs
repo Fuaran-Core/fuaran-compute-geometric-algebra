@@ -66,8 +66,6 @@ type Reflection =
 type MatrixRefusal =
     /// The threshold `τ` is negative, a NaN or an infinity.
     | InvalidThreshold
-    /// The array does not hold sixteen entries.
-    | NotSixteenEntries
     /// An entry is a NaN or an infinity.
     | NonFiniteEntry
     /// The last row is not `0 0 0 1`, compared exactly.

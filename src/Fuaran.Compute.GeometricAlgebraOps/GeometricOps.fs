@@ -3,6 +3,7 @@ namespace Fuaran.Compute.GeometricAlgebraOps
 open System
 open Fuaran.Core
 open Fuaran.Compute.GeometricAlgebra
+open Fuaran.Compute.VectorAlgebra
 
 // ============================================================================
 //  Phase 731 — geometric transforms ride the op stream (DECISIONS.md D85
@@ -44,23 +45,23 @@ type Naming<'N> =
         Decode: string -> Result<'N, string>
     }
 
-/// An object in DECISIONS.md D85 item 4's parametric form. A triple is a Euclidean point, a vector
-/// or a direction, `(x, y, z)`. A direction or a normal is used as it is given: the algebra divides it
-/// by its norm.
+/// An object in DECISIONS.md D85 item 4's parametric form. A `Vec3` of Fuaran.Compute.VectorAlgebra is a
+/// Euclidean point, a vector or a direction (compute#10). A direction or a normal is used as it is given:
+/// the algebra divides it by its norm.
 [<RequireQualifiedAccess>]
 type Form =
     /// A point: `Point.up`.
-    | Point of point: (float * float * float)
+    | Point of point: Vec3
     /// The point pair through two points: `PointPair.through (Point.up first) (Point.up second)`.
-    | PointPair of first: (float * float * float) * second: (float * float * float)
+    | PointPair of first: Vec3 * second: Vec3
     /// A line through a point with a direction: `Line.ofPointDirection`.
-    | Line of point: (float * float * float) * direction: (float * float * float)
+    | Line of point: Vec3 * direction: Vec3
     /// A circle from its centre, its radius and its normal: `Circle.ofCentreRadiusNormal`.
-    | Circle of centre: (float * float * float) * radius: float * normal: (float * float * float)
+    | Circle of centre: Vec3 * radius: float * normal: Vec3
     /// A plane from its normal and its distance from the origin along it: `Plane.ofNormalDistance`.
-    | Plane of normal: (float * float * float) * distance: float
+    | Plane of normal: Vec3 * distance: float
     /// A sphere from its centre and its radius: `Sphere.ofCentreRadius`.
-    | Sphere of centre: (float * float * float) * radius: float
+    | Sphere of centre: Vec3 * radius: float
 
 /// An object a state holds: one of the algebra's six typed blades, as its constructor or its last
 /// transform left it. Nothing normalises it (DECISIONS.md D85 item 5).
@@ -84,22 +85,17 @@ type GeometricOp<'N> =
     | Remove of name: 'N
     /// Rotate the named object by `angle` about the axis through `point` with `direction`,
     /// counter-clockwise seen from the direction's tip: `Motor.ofScrew point direction angle 0.0`.
-    | Rotate of name: 'N * point: (float * float * float) * direction: (float * float * float) * angle: float
+    | Rotate of name: 'N * point: Vec3 * direction: Vec3 * angle: float
     /// Translate the named object by `vector`: `Translator.ofVector`.
-    | Translate of name: 'N * vector: (float * float * float)
+    | Translate of name: 'N * vector: Vec3
     /// Scale the named object by `factor` about `centre`: `Dilator.ofCentreFactor`.
-    | Scale of name: 'N * centre: (float * float * float) * factor: float
+    | Scale of name: 'N * centre: Vec3 * factor: float
     /// Reflect the named object in the plane with `normal` at `distance` from the origin along it:
     /// `Reflection.ofNormalDistance`.
-    | Reflect of name: 'N * normal: (float * float * float) * distance: float
+    | Reflect of name: 'N * normal: Vec3 * distance: float
     /// The general rigid motion: by `angle` about the axis through `point` with `direction`, and by
     /// `distance` along it: `Motor.ofScrew`.
-    | Screw of
-        name: 'N *
-        point: (float * float * float) *
-        direction: (float * float * float) *
-        angle: float *
-        distance: float
+    | Screw of name: 'N * point: Vec3 * direction: Vec3 * angle: float * distance: float
 
 /// Why an op was refused — named, carried as data, and never a throw. The state is the one it was.
 [<RequireQualifiedAccess>]
@@ -158,15 +154,15 @@ type internal Rules<'N> =
         /// An op's angle as the versor is given it: radians, as recorded.
         Angle: float -> float
         /// The rotation about the axis through a point: the screw of no distance.
-        RotateVersor: float * float * float -> float * float * float -> float -> Result<Motor, GeometryRefusal>
+        RotateVersor: Vec3 -> Vec3 -> float -> Result<Motor, GeometryRefusal>
         /// The screw: `Motor.ofScrew`.
-        ScrewVersor: float * float * float -> float * float * float -> float -> float -> Result<Motor, GeometryRefusal>
+        ScrewVersor: Vec3 -> Vec3 -> float -> float -> Result<Motor, GeometryRefusal>
         /// The dilation about a centre: `Dilator.ofCentreFactor`.
-        ScaleVersor: float * float * float -> float -> Result<Dilator, GeometryRefusal>
+        ScaleVersor: Vec3 -> float -> Result<Dilator, GeometryRefusal>
         /// The translation: `Translator.ofVector`.
-        TranslateVersor: float * float * float -> Result<Translator, GeometryRefusal>
+        TranslateVersor: Vec3 -> Result<Translator, GeometryRefusal>
         /// The reflection: `Reflection.ofNormalDistance`.
-        ReflectVersor: float * float * float -> float -> Result<Reflection, GeometryRefusal>
+        ReflectVersor: Vec3 -> float -> Result<Reflection, GeometryRefusal>
         /// `canApply`: `apply`, its state discarded.
         Check: Rules<'N> -> GeometricOp<'N> -> GeometricState<'N> -> Result<unit, GeometricOpRefusal<'N>>
         /// The op that undoes an applicable op, or `None` for one that has none.
@@ -392,7 +388,7 @@ module internal Ops =
         | GeometricOp.Remove _ -> None
         | GeometricOp.Rotate(n, p, d, angle) -> Some(GeometricOp.Rotate(n, p, d, -angle))
         | GeometricOp.Screw(n, p, d, angle, distance) -> Some(GeometricOp.Screw(n, p, d, -angle, -distance))
-        | GeometricOp.Translate(n, (x, y, z)) -> Some(GeometricOp.Translate(n, (-x, -y, -z)))
+        | GeometricOp.Translate(n, t) -> Some(GeometricOp.Translate(n, { X = -t.X; Y = -t.Y; Z = -t.Z }))
         | GeometricOp.Scale(n, c, factor) -> Some(GeometricOp.Scale(n, c, 1.0 / factor))
         | GeometricOp.Reflect _ -> Some op
 
@@ -468,8 +464,9 @@ module internal Ops =
                         if Double.IsNaN x then Double.NaN else x)
                 )
 
-    let private triple (r: Rules<'N>) (x: float, y: float, z: float) : JVal =
-        JStr(r.FloatText x + r.FloatText y + r.FloatText z)
+    /// A `Vec3` as the wire writes it: its three components' bit patterns, `X Y Z`, as one text.
+    let private triple (r: Rules<'N>) (v: Vec3) : JVal =
+        JStr(r.FloatText v.X + r.FloatText v.Y + r.FloatText v.Z)
 
     let private one (r: Rules<'N>) (x: float) : JVal = JStr(r.FloatText x)
 
@@ -532,10 +529,10 @@ module internal Ops =
         |> Result.bind (fun s -> floatsOf 1 s |> Result.mapError (fun e -> key + ": " + e))
         |> Result.map (fun xs -> xs[0])
 
-    let private tripleAt (key: string) (m: Map<string, JVal>) : Result<float * float * float, string> =
+    let private tripleAt (key: string) (m: Map<string, JVal>) : Result<Vec3, string> =
         text key m
         |> Result.bind (fun s -> floatsOf 3 s |> Result.mapError (fun e -> key + ": " + e))
-        |> Result.map (fun xs -> xs[0], xs[1], xs[2])
+        |> Result.map (fun xs -> { X = xs[0]; Y = xs[1]; Z = xs[2] })
 
     let private typedObject (el: JVal) : Result<string * (string * JVal) list, string> =
         match el with
@@ -652,8 +649,8 @@ module internal Ops =
     let private sameBits (a: float) (b: float) : bool =
         BitConverter.DoubleToInt64Bits a = BitConverter.DoubleToInt64Bits b
 
-    let private sameTriple (a1: float, a2: float, a3: float) (b1: float, b2: float, b3: float) : bool =
-        sameBits a1 b1 && sameBits a2 b2 && sameBits a3 b3
+    let private sameTriple (a: Vec3) (b: Vec3) : bool =
+        sameBits a.X b.X && sameBits a.Y b.Y && sameBits a.Z b.Z
 
     /// Two adjacent rigid ops of one object as one op: two translations as the translation by the sum
     /// of their vectors; two rotations or screws about one axis, given by the same point and the same
@@ -664,8 +661,15 @@ module internal Ops =
             None
         else
             match a, b with
-            | GeometricOp.Translate(n, (x1, y1, z1)), GeometricOp.Translate(_, (x2, y2, z2)) ->
-                Some(GeometricOp.Translate(n, (x1 + x2, y1 + y2, z1 + z2)))
+            | GeometricOp.Translate(n, t1), GeometricOp.Translate(_, t2) ->
+                Some(
+                    GeometricOp.Translate(
+                        n,
+                        { X = t1.X + t2.X
+                          Y = t1.Y + t2.Y
+                          Z = t1.Z + t2.Z }
+                    )
+                )
             | GeometricOp.Rotate(n, p, d, a1), GeometricOp.Rotate(_, q, e, a2) when sameTriple p q && sameTriple d e ->
                 Some(GeometricOp.Rotate(n, p, d, a1 + a2))
             | GeometricOp.Rotate(n, p, d, a1), GeometricOp.Screw(_, q, e, a2, d2) when sameTriple p q && sameTriple d e ->

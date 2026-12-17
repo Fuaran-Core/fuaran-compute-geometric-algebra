@@ -20,8 +20,15 @@ namespace Fuaran.Compute.GeometricAlgebra
 //    * Nothing throws on bad data. A function that can refuse returns `Result`
 //      and an `Ok` never holds a NaN. Angles are in radians.
 //
+//  A point, a direction and a vector are `Vec3`, and a similarity a `Mat4`, of
+//  Fuaran.Compute.VectorAlgebra, read in and written out as copies
+//  (compute#10). A bivector stays its three coefficients on `e1∧e2`, `e1∧e3`
+//  and `e2∧e3`, which no `Vec3` describes (D1000010.1).
+//
 //  Fable-clean.
 // ============================================================================
+
+open Fuaran.Compute.VectorAlgebra
 
 /// A rotation about an axis through the origin (DECISIONS.md D85 item 4).
 [<RequireQualifiedAccess>]
@@ -31,8 +38,8 @@ module Rotor =
     /// The rotor by `angle` about `axis`, counter-clockwise seen from the axis's tip:
     /// `cos ½θ − sin ½θ (â I₃)`, the axis divided by its norm first and the pinned sine and cosine of
     /// `0.5 × θ` asked once. Refused for an axis of norm zero or not finite, and an angle not finite.
-    let ofAxisAngle (axis: float * float * float) (angle: float) : Result<Rotor, GeometryRefusal> =
-        Motion.rotorOfAxisAngle Arithmetic.shipped axis angle
+    let ofAxisAngle (axis: Vec3) (angle: float) : Result<Rotor, GeometryRefusal> =
+        Motion.rotorOfAxisAngle Arithmetic.shipped (Coordinates.triple axis) angle
 
     /// The exponential of the Euclidean bivector whose coefficients on `e1∧e2`, `e1∧e3` and `e2∧e3`
     /// are `bivector`: `cos φ + (sin φ / φ) B` with `φ = |B|`, and `1 + B` at `φ = 0`. The rotor about
@@ -80,12 +87,13 @@ module Rotor =
     let applyToSphere (v: Rotor) (x: Sphere) : Sphere =
         Conformal.mvSphere (Motion.sandwich Arithmetic.shipped (Motion.rotorMv v) (Conformal.sphereMv x))
 
-    /// The similarity `x ↦ s R x + t` the rotor names, as sixteen doubles in column-major order acting
-    /// on column vectors, a fresh array: the images of `e1`, `e2`, `e3` and of the origin, each
+    /// The similarity `x ↦ s R x + t` the rotor names, as a `Mat4` (column vectors, the matrix acting on
+    /// the left, its entries column by column): the images of `e1`, `e2`, `e3` and of the origin, each
     /// divided by the weight of the origin's image; the last row is `0 0 0 1`. Refused where that
     /// weight is zero or not finite.
-    let toMatrix (v: Rotor) : Result<float[], GeometryRefusal> =
+    let toMatrix (v: Rotor) : Result<Mat4, GeometryRefusal> =
         Motion.matrixOf Arithmetic.shipped (Motion.rotorMv v)
+        |> Result.map Coordinates.mat4
 
     /// Every coefficient divided by `√(V ∗ Ṽ)`, once (D85 item 5). Refused where `V ∗ Ṽ` is zero, not
     /// finite or negative.
@@ -106,7 +114,8 @@ module Translator =
 
     /// The translator by `t`: `1 − ½ t ∧ n∞`, `1` at index 0 and `−(0.5 × t_i)` at 12, 14 and 15.
     /// Refused for a component not finite.
-    let ofVector (t: float * float * float) : Result<Translator, GeometryRefusal> = Motion.translatorOfVector t
+    let ofVector (t: Vec3) : Result<Translator, GeometryRefusal> =
+        Motion.translatorOfVector (Coordinates.triple t)
 
     /// The product `B A`, which applies `a` first.
     let compose (b: Translator) (a: Translator) : Translator =
@@ -138,12 +147,13 @@ module Translator =
     let applyToSphere (v: Translator) (x: Sphere) : Sphere =
         Conformal.mvSphere (Motion.sandwich Arithmetic.shipped (Motion.translatorMv v) (Conformal.sphereMv x))
 
-    /// The similarity `x ↦ s R x + t` the translator names, as sixteen doubles in column-major order acting
-    /// on column vectors, a fresh array: the images of `e1`, `e2`, `e3` and of the origin, each
+    /// The similarity `x ↦ s R x + t` the translator names, as a `Mat4` (column vectors, the matrix acting on
+    /// the left, its entries column by column): the images of `e1`, `e2`, `e3` and of the origin, each
     /// divided by the weight of the origin's image; the last row is `0 0 0 1`. Refused where that
     /// weight is zero or not finite.
-    let toMatrix (v: Translator) : Result<float[], GeometryRefusal> =
+    let toMatrix (v: Translator) : Result<Mat4, GeometryRefusal> =
         Motion.matrixOf Arithmetic.shipped (Motion.translatorMv v)
+        |> Result.map Coordinates.mat4
 
     /// Every coefficient divided by `√(V ∗ Ṽ)`, once (D85 item 5). Refused where `V ∗ Ṽ` is zero, not
     /// finite or negative.
@@ -176,13 +186,8 @@ module Motor =
     /// The screw about the axis through `point` with `direction`, by `angle` and by `distance` along
     /// it: `T_(d û) ((T_p R) T̃_p)`, formed in that order, the direction divided by its norm first and
     /// the point used as it is given.
-    let ofScrew
-        (point: float * float * float)
-        (direction: float * float * float)
-        (angle: float)
-        (distance: float)
-        : Result<Motor, GeometryRefusal> =
-        Motion.motorOfScrew Arithmetic.shipped point direction angle distance
+    let ofScrew (point: Vec3) (direction: Vec3) (angle: float) (distance: float) : Result<Motor, GeometryRefusal> =
+        Motion.motorOfScrew Arithmetic.shipped (Coordinates.triple point) (Coordinates.triple direction) angle distance
 
     /// The screw about a line: its direction divided by its weight, and its point nearest the origin.
     let ofLine (line: Line) (angle: float) (distance: float) : Result<Motor, GeometryRefusal> =
@@ -191,14 +196,15 @@ module Motor =
     /// The exponential of `B + v ∧ n∞`, `B` the Euclidean bivector of `bivector` and `v` the vector:
     /// `(1 + v∥ ∧ n∞)(cos φ + (sin φ / φ)(B + v⊥ ∧ n∞))`, `v` split along the axis of `B` and across
     /// it, and `1 + v ∧ n∞` at `φ = 0`.
-    let exp (bivector: float * float * float) (vector: float * float * float) : Result<Motor, GeometryRefusal> =
-        Motion.motorExp Arithmetic.shipped bivector vector
+    let exp (bivector: float * float * float) (vector: Vec3) : Result<Motor, GeometryRefusal> =
+        Motion.motorExp Arithmetic.shipped bivector (Coordinates.triple vector)
 
     /// The logarithm, as the bivector's three coefficients and the vector's: `φ` is taken from the
     /// rotation's part as a rotor's is, and lies in `[0, π]`. Refused where the rotation's bivector
     /// part is zero and the scalar part is not positive.
-    let log (v: Motor) : Result<(float * float * float) * (float * float * float), GeometryRefusal> =
+    let log (v: Motor) : Result<(float * float * float) * Vec3, GeometryRefusal> =
         Motion.motorLog Arithmetic.shipped v
+        |> Result.map (fun (bivector, vector) -> bivector, Coordinates.vec3 vector)
 
     /// `V₁ exp (t log (Ṽ₁ V₂))`, formed in that order. It follows the logarithm's branch.
     let interpolate (t: float) (first: Motor) (second: Motor) : Result<Motor, GeometryRefusal> =
@@ -232,12 +238,13 @@ module Motor =
     let applyToSphere (v: Motor) (x: Sphere) : Sphere =
         Conformal.mvSphere (Motion.sandwich Arithmetic.shipped (Motion.motorMv v) (Conformal.sphereMv x))
 
-    /// The similarity `x ↦ s R x + t` the motor names, as sixteen doubles in column-major order acting
-    /// on column vectors, a fresh array: the images of `e1`, `e2`, `e3` and of the origin, each
+    /// The similarity `x ↦ s R x + t` the motor names, as a `Mat4` (column vectors, the matrix acting on
+    /// the left, its entries column by column): the images of `e1`, `e2`, `e3` and of the origin, each
     /// divided by the weight of the origin's image; the last row is `0 0 0 1`. Refused where that
     /// weight is zero or not finite.
-    let toMatrix (v: Motor) : Result<float[], GeometryRefusal> =
+    let toMatrix (v: Motor) : Result<Mat4, GeometryRefusal> =
         Motion.matrixOf Arithmetic.shipped (Motion.motorMv v)
+        |> Result.map Coordinates.mat4
 
     /// A similarity read as a motor and a factor: the dilation by the factor about the origin first,
     /// and then the motor. The factor is the norm of the first column, and the rotor's scalar part is
@@ -249,7 +256,7 @@ module Motor =
     /// larger than about `1e150` scales the matrix first: below that a similarity can be refused
     /// `NotOrthogonal` or `NotOneLength`, a name that does not describe it, or accepted by an accident
     /// of rounding, and smaller still it is refused `ZeroDivisor`; above it, `NonFiniteDivisor`.
-    let ofMatrix (tau: float) (matrix: float[]) : Result<Motor * float, MatrixRefusal> =
+    let ofMatrix (tau: float) (matrix: Mat4) : Result<Motor * float, MatrixRefusal> =
         Motion.motorOfMatrix Arithmetic.shipped tau matrix
 
     /// Every coefficient divided by `√(V ∗ Ṽ)`, once (D85 item 5). Refused where `V ∗ Ṽ` is zero, not
@@ -276,8 +283,8 @@ module Dilator =
         Motion.dilatorOfFactor Arithmetic.shipped factor
 
     /// The dilator by `factor` about `centre`: `(T_c D₀) T̃_c`.
-    let ofCentreFactor (centre: float * float * float) (factor: float) : Result<Dilator, GeometryRefusal> =
-        Motion.dilatorOfCentreFactor Arithmetic.shipped centre factor
+    let ofCentreFactor (centre: Vec3) (factor: float) : Result<Dilator, GeometryRefusal> =
+        Motion.dilatorOfCentreFactor Arithmetic.shipped (Coordinates.triple centre) factor
 
     /// The product `B A`, which applies `a` first.
     let compose (b: Dilator) (a: Dilator) : Dilator =
@@ -309,12 +316,13 @@ module Dilator =
     let applyToSphere (v: Dilator) (x: Sphere) : Sphere =
         Conformal.mvSphere (Motion.sandwich Arithmetic.shipped (Motion.dilatorMv v) (Conformal.sphereMv x))
 
-    /// The similarity `x ↦ s R x + t` the dilator names, as sixteen doubles in column-major order acting
-    /// on column vectors, a fresh array: the images of `e1`, `e2`, `e3` and of the origin, each
+    /// The similarity `x ↦ s R x + t` the dilator names, as a `Mat4` (column vectors, the matrix acting on
+    /// the left, its entries column by column): the images of `e1`, `e2`, `e3` and of the origin, each
     /// divided by the weight of the origin's image; the last row is `0 0 0 1`. Refused where that
     /// weight is zero or not finite.
-    let toMatrix (v: Dilator) : Result<float[], GeometryRefusal> =
+    let toMatrix (v: Dilator) : Result<Mat4, GeometryRefusal> =
         Motion.matrixOf Arithmetic.shipped (Motion.dilatorMv v)
+        |> Result.map Coordinates.mat4
 
     /// Every coefficient divided by `√(V ∗ Ṽ)`, once (D85 item 5). Refused where `V ∗ Ṽ` is zero, not
     /// finite or negative.
@@ -335,8 +343,8 @@ module Reflection =
 
     /// The reflection in the plane with `normal` at `distance` from the origin along it: the vector
     /// `n̂ + δ n∞`, the normal divided by its norm first.
-    let ofNormalDistance (normal: float * float * float) (distance: float) : Result<Reflection, GeometryRefusal> =
-        Motion.reflectionOfNormalDistance Arithmetic.shipped normal distance
+    let ofNormalDistance (normal: Vec3) (distance: float) : Result<Reflection, GeometryRefusal> =
+        Motion.reflectionOfNormalDistance Arithmetic.shipped (Coordinates.triple normal) distance
 
     /// The product `B A` of two reflections, which applies `a` first: a motor.
     let compose (b: Reflection) (a: Reflection) : Motor =

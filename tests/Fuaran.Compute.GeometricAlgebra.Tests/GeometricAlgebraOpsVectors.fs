@@ -28,6 +28,8 @@ open Fuaran.Compute.GeometricAlgebraOps
 
 module GeometricAlgebraOpsVectors =
 
+    let private xyz = GeometricAlgebraVectors.xyz
+
     /// The file this family is written to under `laws/`.
     let fileName = "geometric-algebra-ops-laws.json"
 
@@ -93,26 +95,26 @@ module GeometricAlgebraOpsVectors =
     let cosineAngle = 2.0 * GeometricAlgebraVectors.cosineOffByOne
 
     let private forms: (string * Form) list =
-        [ "point", Form.Point(1.0, 2.0, 3.0)
-          "pair", Form.PointPair((1.0, 0.0, 0.0), (0.0, 2.0, -1.0))
-          "line", Form.Line((1.0, 2.0, 3.0), (1.0, -1.0, 2.0))
-          "circle", Form.Circle((0.0, 1.0, 2.0), 1.5, (1.0, 1.0, 1.0))
-          "plane", Form.Plane((0.0, 3.0, 4.0), 2.0)
-          "sphere", Form.Sphere((1.0, -1.0, 2.0), 2.5) ]
+        [ "point", Form.Point(xyz (1.0, 2.0, 3.0))
+          "pair", Form.PointPair((xyz (1.0, 0.0, 0.0)), (xyz (0.0, 2.0, -1.0)))
+          "line", Form.Line((xyz (1.0, 2.0, 3.0)), (xyz (1.0, -1.0, 2.0)))
+          "circle", Form.Circle((xyz (0.0, 1.0, 2.0)), 1.5, (xyz (1.0, 1.0, 1.0)))
+          "plane", Form.Plane((xyz (0.0, 3.0, 4.0)), 2.0)
+          "sphere", Form.Sphere((xyz (1.0, -1.0, 2.0)), 2.5) ]
 
     let private transforms (name: string) : (string * Op) list =
-        [ "rotate", GeometricOp.Rotate(name, (1.0, -2.0, 0.5), (0.0, 1.0, 1.0), 0.75)
-          "translate", GeometricOp.Translate(name, (0.5, -1.25, 2.0))
-          "scale", GeometricOp.Scale(name, (1.0, 1.0, -1.0), 2.5)
-          "reflect", GeometricOp.Reflect(name, (1.0, 2.0, 2.0), 0.5)
-          "screw", GeometricOp.Screw(name, (1.0, 0.0, -1.0), (1.0, 1.0, 0.0), -1.25, 0.75) ]
+        [ "rotate", GeometricOp.Rotate(name, (xyz (1.0, -2.0, 0.5)), (xyz (0.0, 1.0, 1.0)), 0.75)
+          "translate", GeometricOp.Translate(name, (xyz (0.5, -1.25, 2.0)))
+          "scale", GeometricOp.Scale(name, (xyz (1.0, 1.0, -1.0)), 2.5)
+          "reflect", GeometricOp.Reflect(name, (xyz (1.0, 2.0, 2.0)), 0.5)
+          "screw", GeometricOp.Screw(name, (xyz (1.0, 0.0, -1.0)), (xyz (1.0, 1.0, 0.0)), -1.25, 0.75) ]
 
     /// A state of two objects, the target `b` added first and `a`, which orders before it, second: an
     /// op that reaches another name's object, or a state iterated in the order of addition, answers
     /// another state.
     let private beside (form: Form) : Op list =
         [ GeometricOp.Add("b", form)
-          GeometricOp.Add("a", Form.Point(9.0, -9.0, 0.25)) ]
+          GeometricOp.Add("a", Form.Point(xyz (9.0, -9.0, 0.25))) ]
 
     let private case (id: string) (op: string) (start: Op list) (input: (string * Argument) list) : Case =
         { Id = id
@@ -120,50 +122,51 @@ module GeometricAlgebraOpsVectors =
           Start = start
           Input = input }
 
-    let private origin = 0.0, 0.0, 0.0
-    let private up = 0.0, 0.0, 1.0
+    let private origin = xyz (0.0, 0.0, 0.0)
+    let private up = xyz (0.0, 0.0, 1.0)
 
     /// Each refusal from a state holding `b`, and its id.
     let private refused: (string * Op) list =
         [ "unknown-name", GeometricOp.Rotate("z", origin, up, 1.0)
           "remove-unknown-name", GeometricOp.Remove "z"
           "name-already-present", GeometricOp.Add("b", Form.Point origin)
-          "non-finite-coordinate", GeometricOp.Add("c", Form.Point(Double.NaN, 0.0, 0.0))
+          "non-finite-coordinate", GeometricOp.Add("c", Form.Point(xyz (Double.NaN, 0.0, 0.0)))
           "zero-direction-of-a-line", GeometricOp.Add("c", Form.Line(origin, origin))
           "negative-radius-of-a-sphere", GeometricOp.Add("c", Form.Sphere(origin, -1.0))
           "negative-radius-of-a-circle", GeometricOp.Add("c", Form.Circle(origin, -0.5, up))
           "zero-direction-of-a-rotation", GeometricOp.Rotate("b", origin, origin, 1.0)
           "non-finite-angle", GeometricOp.Rotate("b", origin, up, Double.PositiveInfinity)
           "non-finite-distance", GeometricOp.Screw("b", origin, up, 1.0, Double.NaN)
-          "non-finite-translation", GeometricOp.Translate("b", (0.0, Double.NegativeInfinity, 0.0))
+          "non-finite-translation", GeometricOp.Translate("b", (xyz (0.0, Double.NegativeInfinity, 0.0)))
           "zero-factor", GeometricOp.Scale("b", origin, 0.0)
           "negative-factor", GeometricOp.Scale("b", origin, -2.0)
           "negative-zero-factor", GeometricOp.Scale("b", origin, -0.0)
           "zero-normal", GeometricOp.Reflect("b", origin, 0.0)
           "the-name-before-the-parameters", GeometricOp.Rotate("z", origin, origin, Double.NaN)
-          "the-point-before-the-direction", GeometricOp.Screw("b", (Double.NaN, 0.0, 0.0), origin, Double.NaN, 0.0)
+          "the-point-before-the-direction",
+          GeometricOp.Screw("b", (xyz (Double.NaN, 0.0, 0.0)), origin, Double.NaN, 0.0)
           "the-direction-before-the-angle", GeometricOp.Screw("b", origin, origin, Double.NaN, Double.NaN)
           "the-angle-before-the-distance", GeometricOp.Screw("b", origin, up, Double.NaN, Double.NaN)
-          "the-centre-before-the-factor", GeometricOp.Scale("b", (0.0, Double.NaN, 0.0), -1.0)
-          "non-finite-point-of-a-rotation", GeometricOp.Rotate("b", (Double.PositiveInfinity, 0.0, 0.0), up, 1.0) ]
+          "the-centre-before-the-factor", GeometricOp.Scale("b", (xyz (0.0, Double.NaN, 0.0)), -1.0)
+          "non-finite-point-of-a-rotation", GeometricOp.Rotate("b", (xyz (Double.PositiveInfinity, 0.0, 0.0)), up, 1.0) ]
 
-    let private holdingB = [ GeometricOp.Add("b", Form.Point(1.0, 2.0, 3.0)) ]
+    let private holdingB = [ GeometricOp.Add("b", Form.Point(xyz (1.0, 2.0, 3.0))) ]
 
     /// A rotation by the largest double: an angle the algebra accepts, and one a port that converts it
     /// from degrees overflows.
     let private largestAngle =
-        GeometricOp.Rotate("b", (1.0, -2.0, 0.5), (0.0, 1.0, 1.0), Double.MaxValue)
+        GeometricOp.Rotate("b", (xyz (1.0, -2.0, 0.5)), (xyz (0.0, 1.0, 1.0)), Double.MaxValue)
 
     /// A rotation and a screw at the angles where the pinned sine and cosine are not correctly rounded.
     let private trigonometric (name: string) : (string * Op) list =
         [ "rotate-where-the-sine-is-not-correctly-rounded",
-          GeometricOp.Rotate(name, (1.0, -2.0, 0.5), (0.0, 1.0, 1.0), sineAngle)
+          GeometricOp.Rotate(name, (xyz (1.0, -2.0, 0.5)), (xyz (0.0, 1.0, 1.0)), sineAngle)
           "rotate-where-the-cosine-is-not-correctly-rounded",
-          GeometricOp.Rotate(name, (1.0, -2.0, 0.5), (0.0, 1.0, 1.0), cosineAngle)
+          GeometricOp.Rotate(name, (xyz (1.0, -2.0, 0.5)), (xyz (0.0, 1.0, 1.0)), cosineAngle)
           "screw-where-the-sine-is-not-correctly-rounded",
-          GeometricOp.Screw(name, (1.0, 0.0, -1.0), (1.0, 1.0, 0.0), sineAngle, 0.75)
+          GeometricOp.Screw(name, (xyz (1.0, 0.0, -1.0)), (xyz (1.0, 1.0, 0.0)), sineAngle, 0.75)
           "screw-where-the-cosine-is-not-correctly-rounded",
-          GeometricOp.Screw(name, (1.0, 0.0, -1.0), (1.0, 1.0, 0.0), cosineAngle, 0.75) ]
+          GeometricOp.Screw(name, (xyz (1.0, 0.0, -1.0)), (xyz (1.0, 1.0, 0.0)), cosineAngle, 0.75) ]
 
     /// The name an op edits.
     let private nameOf (op: Op) : string =
@@ -310,10 +313,10 @@ module GeometricAlgebraOpsVectors =
                   [ "ops",
                     OpList(
                         beside (snd forms[3])
-                        @ [ GeometricOp.Rotate("b", (1.0, -2.0, 0.5), (0.0, 1.0, 1.0), 0.75)
-                            GeometricOp.Translate("b", (0.5, -1.25, 2.0))
-                            GeometricOp.Screw("b", (1.0, 0.0, -1.0), (1.0, 1.0, 0.0), -1.25, 0.75)
-                            GeometricOp.Rotate("b", (0.0, 0.0, 0.0), (2.0, -1.0, 3.0), 2.5) ]
+                        @ [ GeometricOp.Rotate("b", (xyz (1.0, -2.0, 0.5)), (xyz (0.0, 1.0, 1.0)), 0.75)
+                            GeometricOp.Translate("b", (xyz (0.5, -1.25, 2.0)))
+                            GeometricOp.Screw("b", (xyz (1.0, 0.0, -1.0)), (xyz (1.0, 1.0, 0.0)), -1.25, 0.75)
+                            GeometricOp.Rotate("b", (xyz (0.0, 0.0, 0.0)), (xyz (2.0, -1.0, 3.0)), 2.5) ]
                     ) ]
 
           for id, op in trigonometric "b" do
@@ -344,20 +347,20 @@ module GeometricAlgebraOpsVectors =
               yield case ("invert-refused-" + id) "GeometricOps.invert" holdingB [ "op", OneOp op ] ]
 
     let private compactCases: Case list =
-        let p, u = (1.0, -2.0, 0.5), (0.0, 1.0, 1.0)
+        let p, u = xyz (1.0, -2.0, 0.5), xyz (0.0, 1.0, 1.0)
 
         let c (id: string) (ops: Op list) =
             case ("compact-" + id) "GeometricOps.compact" (beside (snd forms[0])) [ "ops", OpList ops ]
 
         [ c
               "translations"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0)) ]
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0))) ]
           c
               "three-translations"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0))
-                GeometricOp.Translate("b", (-0.3, 0.6, 1e-17)) ]
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0)))
+                GeometricOp.Translate("b", (xyz (-0.3, 0.6, 1e-17))) ]
           c "rotations-about-one-axis" [ GeometricOp.Rotate("b", p, u, 0.75); GeometricOp.Rotate("b", p, u, 0.1) ]
           c
               "a-rotation-and-screws-about-one-axis"
@@ -367,39 +370,39 @@ module GeometricAlgebraOpsVectors =
           c
               "rotations-about-two-axes"
               [ GeometricOp.Rotate("b", p, u, 0.75)
-                GeometricOp.Rotate("b", p, (1.0, 0.0, 0.0), 0.1) ]
+                GeometricOp.Rotate("b", p, (xyz (1.0, 0.0, 0.0)), 0.1) ]
           c
               "rotations-about-one-line-given-by-two-points"
               [ GeometricOp.Rotate("b", p, u, 0.75)
-                GeometricOp.Rotate("b", (1.0, -1.0, 1.5), u, 0.1) ]
+                GeometricOp.Rotate("b", (xyz (1.0, -1.0, 1.5)), u, 0.1) ]
           c
               "a-rotation-and-a-translation"
               [ GeometricOp.Rotate("b", p, u, 0.75)
-                GeometricOp.Translate("b", (0.1, 0.2, 0.3)) ]
+                GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3))) ]
           c
               "a-scale-ends-a-run"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
                 GeometricOp.Scale("b", origin, 2.0)
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0)) ]
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0))) ]
           c
               "a-reflection-ends-a-run"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
                 GeometricOp.Reflect("b", up, 0.0)
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0)) ]
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0))) ]
           c
               "another-object-ends-a-run"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
-                GeometricOp.Translate("a", (0.7, -0.25, 1.0))
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0)) ]
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
+                GeometricOp.Translate("a", (xyz (0.7, -0.25, 1.0)))
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0))) ]
           c
               "a-refused-op-ends-a-run"
-              [ GeometricOp.Translate("b", (0.1, 0.2, 0.3))
-                GeometricOp.Translate("b", (0.0, Double.NaN, 0.0))
-                GeometricOp.Translate("b", (0.7, -0.25, 1.0)) ]
+              [ GeometricOp.Translate("b", (xyz (0.1, 0.2, 0.3)))
+                GeometricOp.Translate("b", (xyz (0.0, Double.NaN, 0.0)))
+                GeometricOp.Translate("b", (xyz (0.7, -0.25, 1.0))) ]
           c
               "a-sum-that-overflows-is-not-formed"
-              [ GeometricOp.Translate("b", (Double.MaxValue, 0.0, 0.0))
-                GeometricOp.Translate("b", (Double.MaxValue, 0.0, 0.0)) ]
+              [ GeometricOp.Translate("b", (xyz (Double.MaxValue, 0.0, 0.0)))
+                GeometricOp.Translate("b", (xyz (Double.MaxValue, 0.0, 0.0))) ]
           c "a-run-of-one" [ GeometricOp.Rotate("b", p, u, -0.0) ]
           c "nothing" [] ]
 
@@ -407,11 +410,12 @@ module GeometricAlgebraOpsVectors =
         [ for formName, form in forms -> "add-" + formName, GeometricOp.Add("b", form) ]
         @ transforms "b"
         @ [ "remove", GeometricOp.Remove "b"
-            "negative-zeros", GeometricOp.Rotate("b", (-0.0, 0.0, -0.0), (0.0, -0.0, 1.0), -0.0)
+            "negative-zeros", GeometricOp.Rotate("b", (xyz (-0.0, 0.0, -0.0)), (xyz (0.0, -0.0, 1.0)), -0.0)
             "a-subnormal-and-the-largest",
-            GeometricOp.Screw("b", (5e-324, -5e-324, Double.MaxValue), up, -Double.MaxValue, 1e-310)
-            "a-nan", GeometricOp.Translate("b", (Double.NaN, 0.0, 0.0))
-            "the-infinities", GeometricOp.Reflect("b", (Double.PositiveInfinity, 0.0, 0.0), Double.NegativeInfinity)
+            GeometricOp.Screw("b", (xyz (5e-324, -5e-324, Double.MaxValue)), up, -Double.MaxValue, 1e-310)
+            "a-nan", GeometricOp.Translate("b", (xyz (Double.NaN, 0.0, 0.0)))
+            "the-infinities",
+            GeometricOp.Reflect("b", (xyz (Double.PositiveInfinity, 0.0, 0.0)), Double.NegativeInfinity)
             "a-name-to-escape", GeometricOp.Remove "quote \" and tab \t" ]
 
     let private encodeCases: Case list =
@@ -499,14 +503,14 @@ module GeometricAlgebraOpsVectors =
             | 5 -> (this.Next() / 1073741824.0 - 1.0) * 4.0
             | _ -> float (this.Int -32 32) / 4.0
 
-        member this.Triple() : float * float * float =
-            this.Number(), this.Number(), this.Number()
+        member this.Triple() : Fuaran.Compute.VectorAlgebra.Vec3 =
+            xyz (this.Number(), this.Number(), this.Number())
 
-        member this.Direction() : float * float * float =
+        member this.Direction() : Fuaran.Compute.VectorAlgebra.Vec3 =
             match this.Int 0 5 with
-            | 0 -> 0.0, -0.0, float (this.Int 1 3)
-            | 1 -> 1e-170, 0.0, 0.0
-            | _ -> float (this.Int -3 3), float (this.Int -3 3), float (this.Int 1 3)
+            | 0 -> xyz (0.0, -0.0, float (this.Int 1 3))
+            | 1 -> xyz (1e-170, 0.0, 0.0)
+            | _ -> xyz (float (this.Int -3 3), float (this.Int -3 3), float (this.Int 1 3))
 
         member this.Angle() : float =
             match this.Int 0 6 with
@@ -610,8 +614,10 @@ module GeometricAlgebraOpsVectors =
     /// history reaches through the functions under test.
     let searchedDeep (index: int) : Case list =
         let d = Draw(733 * 1000 + index, false)
-        let big () = d.Big(), d.Big(), d.Big()
-        let small () = d.Number(), d.Number(), d.Number()
+        let big () = xyz (d.Big(), d.Big(), d.Big())
+
+        let small () =
+            xyz (d.Number(), d.Number(), d.Number())
 
         let start =
             [ GeometricOp.Add(
@@ -796,29 +802,29 @@ module GeometricAlgebraOpsVectors =
     /// infinity, which is a value); and an inverse the state after the op would refuse is not answered,
     /// one for each op whose inverse reaches it.
     let secondRound: Case list =
-        let farPoint = [ GeometricOp.Add("b", Form.Point(1e200, 0.0, 0.0)) ]
-        let near = [ GeometricOp.Add("b", Form.Point(1.0, 2.0, 3.0)) ]
-        let originPoint = [ GeometricOp.Add("b", Form.Point(0.0, 0.0, 0.0)) ]
-        let up = 0.0, 0.0, 1.0
+        let farPoint = [ GeometricOp.Add("b", Form.Point(xyz (1e200, 0.0, 0.0))) ]
+        let near = [ GeometricOp.Add("b", Form.Point(xyz (1.0, 2.0, 3.0))) ]
+        let originPoint = [ GeometricOp.Add("b", Form.Point(xyz (0.0, 0.0, 0.0))) ]
+        let up = xyz (0.0, 0.0, 1.0)
 
         let nan =
             [ "add-a-pair-through-a-far-point",
               [],
-              GeometricOp.Add("b", Form.PointPair((1e200, 0.0, 0.0), (0.0, 1.0, 0.0)))
-              "translate-a-far-point", farPoint, GeometricOp.Translate("b", (1.0, 0.0, 0.0))
+              GeometricOp.Add("b", Form.PointPair((xyz (1e200, 0.0, 0.0)), (xyz (0.0, 1.0, 0.0))))
+              "translate-a-far-point", farPoint, GeometricOp.Translate("b", (xyz (1.0, 0.0, 0.0)))
               "rotate-a-far-point", farPoint, GeometricOp.Rotate("b", origin, up, 1.0)
-              "scale-a-far-point", farPoint, GeometricOp.Scale("b", (1.0, 0.0, 0.0), 2.0)
-              "reflect-a-far-point", farPoint, GeometricOp.Reflect("b", (1.0, 0.0, 0.0), 0.0)
+              "scale-a-far-point", farPoint, GeometricOp.Scale("b", (xyz (1.0, 0.0, 0.0)), 2.0)
+              "reflect-a-far-point", farPoint, GeometricOp.Reflect("b", (xyz (1.0, 0.0, 0.0)), 0.0)
               "screw-a-far-point", farPoint, GeometricOp.Screw("b", origin, up, 1.0, 1.0) ]
 
         let inverses =
             [ "scale-whose-reciprocal-overflows", originPoint, GeometricOp.Scale("b", origin, 1e-310)
               "scale-whose-inverse-holds-a-nan",
-              [ GeometricOp.Add("b", Form.Point(1.0, 0.0, 0.0)) ],
+              [ GeometricOp.Add("b", Form.Point(xyz (1.0, 0.0, 0.0))) ],
               GeometricOp.Scale("b", origin, 1e-308)
-              "translate-far", near, GeometricOp.Translate("b", (1e300, 0.0, 0.0))
-              "rotate-about-a-far-axis", near, GeometricOp.Rotate("b", (1e300, 0.0, 0.0), up, 1.0)
-              "reflect-in-a-far-plane", near, GeometricOp.Reflect("b", (1.0, 0.0, 0.0), 1e300)
+              "translate-far", near, GeometricOp.Translate("b", (xyz (1e300, 0.0, 0.0)))
+              "rotate-about-a-far-axis", near, GeometricOp.Rotate("b", (xyz (1e300, 0.0, 0.0)), up, 1.0)
+              "reflect-in-a-far-plane", near, GeometricOp.Reflect("b", (xyz (1.0, 0.0, 0.0)), 1e300)
               "screw-far-along-its-axis", near, GeometricOp.Screw("b", origin, up, 1.0, 1e300) ]
 
         [ for id, start, op in nan do
@@ -835,20 +841,20 @@ module GeometricAlgebraOpsVectors =
               case
                   "applyAll-a-translation-undone-on-a-point-of-tenths"
                   "GeometricOps.applyAll"
-                  [ GeometricOp.Add("b", Form.Point(0.1, 0.0, 0.0)) ]
+                  [ GeometricOp.Add("b", Form.Point(xyz (0.1, 0.0, 0.0))) ]
                   [ "ops",
                     OpList
-                        [ GeometricOp.Translate("b", (0.7, 0.0, 0.0))
-                          GeometricOp.Translate("b", (-0.7, -0.0, -0.0)) ] ]
+                        [ GeometricOp.Translate("b", (xyz (0.7, 0.0, 0.0)))
+                          GeometricOp.Translate("b", (xyz (-0.7, -0.0, -0.0))) ] ]
           yield
               case
                   "applyAll-a-translation-undone-on-a-point-of-quarters"
                   "GeometricOps.applyAll"
-                  [ GeometricOp.Add("b", Form.Point(-0.0, 2.5, 5.25)) ]
+                  [ GeometricOp.Add("b", Form.Point(xyz (-0.0, 2.5, 5.25))) ]
                   [ "ops",
                     OpList
-                        [ GeometricOp.Translate("b", (4.25, -0.0, -0.5))
-                          GeometricOp.Translate("b", (-4.25, 0.0, 0.5)) ] ]
+                        [ GeometricOp.Translate("b", (xyz (4.25, -0.0, -0.5)))
+                          GeometricOp.Translate("b", (xyz (-4.25, 0.0, 0.5))) ] ]
 
           // Phase 731's third round: quarters too large for every product of the sandwich to be a double.
           // A point pair of quarters near 1e5, translated and back, is not the pair it was in value.
@@ -858,12 +864,12 @@ module GeometricAlgebraOpsVectors =
                   "GeometricOps.applyAll"
                   [ GeometricOp.Add(
                         "b",
-                        Form.PointPair((-76508.0, 95112.0, -25822.75), (-69405.75, 92833.25, -80931.25))
+                        Form.PointPair((xyz (-76508.0, 95112.0, -25822.75)), (xyz (-69405.75, 92833.25, -80931.25)))
                     ) ]
                   [ "ops",
                     OpList
-                        [ GeometricOp.Translate("b", (-86017.25, -85842.5, -3598.0))
-                          GeometricOp.Translate("b", (86017.25, 85842.5, 3598.0)) ] ] ]
+                        [ GeometricOp.Translate("b", (xyz (-86017.25, -85842.5, -3598.0)))
+                          GeometricOp.Translate("b", (xyz (86017.25, 85842.5, 3598.0))) ] ] ]
 
     /// Every case, in document order: the authored ones, and the drawn ones the suite's search chose as
     /// witnesses.

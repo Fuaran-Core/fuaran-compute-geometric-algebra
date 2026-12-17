@@ -125,12 +125,17 @@ let internal answerUnder (r: Arithmetic) (c: V.Case) : CorpusCell option =
         | _, "Motor.ofLine" ->
             result V.motorCell (Motion.motorOfLine r (V.lineOf (floats "line")) (number "angle") (number "distance"))
         | _, "Motor.exp" -> result V.motorCell (Motion.motorExp r (triple "bivector") (triple "vector"))
-        | _, "Motor.log" -> result V.bivectorAndVectorCell (Motion.motorLog r (V.motorOf (floats "v")))
+        | _, "Motor.log" ->
+            result
+                V.bivectorAndVectorCell
+                (Motion.motorLog r (V.motorOf (floats "v"))
+                 |> Result.map (fun (bivector, vector) -> bivector, V.xyz vector))
         | _, "Motor.interpolate" ->
             result
                 V.motorCell
                 (Motion.motorInterpolate r (number "t") (V.motorOf (floats "first")) (V.motorOf (floats "second")))
-        | _, "Motor.ofMatrix" -> Some(V.motorAndFactorCell (Motion.motorOfMatrix r (number "tau") (floats "matrix")))
+        | _, "Motor.ofMatrix" ->
+            Some(V.motorAndFactorCell (Motion.motorOfMatrix r (number "tau") (V.mat4 (floats "matrix"))))
         | _, "Dilator.ofFactor" -> result V.dilatorCell (Motion.dilatorOfFactor r (number "factor"))
         | _, "Dilator.ofCentreFactor" ->
             result V.dilatorCell (Motion.dilatorOfCentreFactor r (triple "centre") (number "factor"))
@@ -469,7 +474,7 @@ let private thresholdsOf (c: V.Case) : float list =
     if c.Op <> "Motor.ofMatrix" then
         []
     else
-        let matrix = V.floats c "matrix"
+        let matrix = V.mat4 (V.floats c "matrix")
 
         let rec next (tau: float) (found: float list) : float list =
             if List.length found >= 5 then
@@ -777,7 +782,14 @@ let private matrixAgreementAt (seed: int) : float * float =
     let mutable worstUlps = 0.0
     let mutable worstAbsolute = 0.0
 
-    let compare (byVersor: Point) (matrix: float[]) (x1: float, x2: float, x3: float) : unit =
+    let compare
+        (byVersor: Point)
+        (transform: Fuaran.Compute.VectorAlgebra.Mat4)
+        (x1: float, x2: float, x3: float)
+        : unit =
+        // A caller that wants the substrate's `Matrix` writes the sixteen entries out and reads them in,
+        // column by column (D1000010.1): neither package references the other.
+        let matrix = Fuaran.Compute.VectorAlgebra.Mat4.toArray transform
         let m = Fuaran.Compute.LinearAlgebra.Matrix.init 4 4 (fun i j -> matrix[4 * j + i])
 
         Expect.equal
@@ -790,9 +802,9 @@ let private matrixAgreementAt (seed: int) : float * float =
             | Ok image -> Vector.toList image
             | Error e -> failtestf "the matrix route was refused: %A" e
 
-        let (v1, v2, v3) = ok (Point.coordinates byVersor)
+        let v = ok (Point.coordinates byVersor)
 
-        for got, reference in List.zip (List.take 3 byMatrix) [ v1; v2; v3 ] do
+        for got, reference in List.zip (List.take 3 byMatrix) [ v.X; v.Y; v.Z ] do
             let error = if got < reference then reference - got else got - reference
 
             if reference = 0.0 then
@@ -806,15 +818,15 @@ let private matrixAgreementAt (seed: int) : float * float =
 
     for _ in 1..2000 do
         let x = triple 8.0
-        let p = ok (Point.up x)
-        let rotor = ok (Rotor.ofAxisAngle (triple 1.0) (8.0 * within1 ()))
+        let p = ok (Point.up (V.xyz x))
+        let rotor = ok (Rotor.ofAxisAngle (V.xyz (triple 1.0)) (8.0 * within1 ()))
         compare (Rotor.applyToPoint rotor p) (ok (Rotor.toMatrix rotor)) x
-        let translator = ok (Translator.ofVector (triple 8.0))
+        let translator = ok (Translator.ofVector (V.xyz (triple 8.0)))
         compare (Translator.applyToPoint translator p) (ok (Translator.toMatrix translator)) x
         let centre = triple 8.0
 
         let dilator =
-            ok (Dilator.ofCentreFactor centre (1.0 + 7.0 * (0.5 + 0.5 * within1 ())))
+            ok (Dilator.ofCentreFactor (V.xyz centre) (1.0 + 7.0 * (0.5 + 0.5 * within1 ())))
 
         compare (Dilator.applyToPoint dilator p) (ok (Dilator.toMatrix dilator)) x
 
@@ -898,7 +910,9 @@ let tests =
 
           testCase "the versors' vectors are the shipped arithmetic's answers"
           <| fun () ->
-              Expect.equal (List.length versorVectors) 533 "the versors' vectors"
+              // compute#10: 533 less the five wrong-length cases a `Mat4` cannot hold, and one more for the
+              // threshold read before an entry (D1000010.1).
+              Expect.equal (List.length versorVectors) 529 "the versors' vectors"
 
               for c in versorVectors do
                   match answerUnder shipped c with

@@ -3,6 +3,7 @@ namespace Fuaran.Compute.GeometricAlgebraOps
 open System
 open Fuaran.Core
 open Fuaran.Compute.GeometricAlgebra
+open Fuaran.Compute.VectorAlgebra
 
 /// `GeometricAlgebraOpsLaws` (Phase 731, DECISIONS.md D90): the laws the op algebra is held to, on
 /// whichever host runs them. A state is compared BIT FOR BIT (the same names in the same order, the
@@ -33,6 +34,9 @@ open Fuaran.Compute.GeometricAlgebra
 module GeometricAlgebraOpsLaws =
 
     let private bits (x: float) : int64 = BitConverter.DoubleToInt64Bits x
+
+    /// Three numbers, already drawn in order, as the `Vec3` an op carries (compute#10).
+    let private vec (x: float, y: float, z: float) : Vec3 = { X = x; Y = y; Z = z }
 
     /// The names, compared ordinally and spelled as they are.
     let internal naming: Naming<string> =
@@ -92,19 +96,22 @@ module GeometricAlgebraOpsLaws =
             else
                 float k / 4.0
 
-        member this.Triple() : float * float * float =
-            this.Quarter(), this.Quarter(), this.Quarter()
+        member this.Triple() : Vec3 =
+            let x = this.Quarter()
+            let y = this.Quarter()
+            let z = this.Quarter()
+            vec (x, y, z)
 
         /// A direction: a triple of small integers, one of them not zero.
-        member this.Direction() : float * float * float =
+        member this.Direction() : Vec3 =
             let x = float (this.Int -4 4)
             let y = float (this.Int -4 4)
             let z = float (this.Int 1 4)
 
             match this.Int 0 2 with
-            | 0 -> x, y, z
-            | 1 -> z, x, y
-            | _ -> y, z, x
+            | 0 -> vec (x, y, z)
+            | 1 -> vec (z, x, y)
+            | _ -> vec (y, z, x)
 
         /// An angle in `(−3, 3)` radians, of full precision.
         member this.Angle() : float =
@@ -151,11 +158,11 @@ module GeometricAlgebraOpsLaws =
             op
         else
             match op with
-            | GeometricOp.Add(n, _) -> GeometricOp.Add(n, Form.Sphere((0.0, 0.0, 0.0), -1.0))
-            | GeometricOp.Rotate(n, p, _, a) -> GeometricOp.Rotate(n, p, (0.0, 0.0, 0.0), a)
+            | GeometricOp.Add(n, _) -> GeometricOp.Add(n, Form.Sphere(vec (0.0, 0.0, 0.0), -1.0))
+            | GeometricOp.Rotate(n, p, _, a) -> GeometricOp.Rotate(n, p, vec (0.0, 0.0, 0.0), a)
             | GeometricOp.Scale(n, c, _) -> GeometricOp.Scale(n, c, 0.0)
             | GeometricOp.Screw(n, p, u, _, x) -> GeometricOp.Screw(n, p, u, Double.NaN, x)
-            | GeometricOp.Translate(n, (x, y, _)) -> GeometricOp.Translate(n, (x, y, Double.PositiveInfinity))
+            | GeometricOp.Translate(n, t) -> GeometricOp.Translate(n, { t with Z = Double.PositiveInfinity })
             | other -> other
 
     let private history (d: Draw) : GeometricOp<string> list =
@@ -285,13 +292,13 @@ module GeometricAlgebraOpsLaws =
 
     /// Each refusal the op names, from a state holding `a`.
     let internal refusalCases: (GeometricOp<string> * GeometricOpRefusal<string>) list =
-        let origin = 0.0, 0.0, 0.0
-        let up = 0.0, 0.0, 1.0
+        let origin = vec (0.0, 0.0, 0.0)
+        let up = vec (0.0, 0.0, 1.0)
 
         [ GeometricOp.Rotate("z", origin, up, 1.0), GeometricOpRefusal.UnknownName "z"
           GeometricOp.Remove "z", GeometricOpRefusal.UnknownName "z"
           GeometricOp.Add("a", Form.Point origin), GeometricOpRefusal.NameAlreadyPresent "a"
-          GeometricOp.Add("b", Form.Point(Double.NaN, 0.0, 0.0)),
+          GeometricOp.Add("b", Form.Point(vec (Double.NaN, 0.0, 0.0))),
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteCoordinate
           GeometricOp.Add("b", Form.Line(origin, origin)), GeometricOpRefusal.Geometry GeometryRefusal.ZeroDirection
           GeometricOp.Add("b", Form.Sphere(origin, -1.0)), GeometricOpRefusal.Geometry GeometryRefusal.NegativeRadius
@@ -302,24 +309,25 @@ module GeometricAlgebraOpsLaws =
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteAngle
           GeometricOp.Screw("a", origin, up, 1.0, Double.NaN),
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteDistance
-          GeometricOp.Translate("a", (0.0, Double.NegativeInfinity, 0.0)),
+          GeometricOp.Translate("a", vec (0.0, Double.NegativeInfinity, 0.0)),
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteTranslation
           GeometricOp.Scale("a", origin, 0.0), GeometricOpRefusal.Geometry GeometryRefusal.NonPositiveFactor
           GeometricOp.Scale("a", origin, -2.0), GeometricOpRefusal.Geometry GeometryRefusal.NonPositiveFactor
           GeometricOp.Reflect("a", origin, 0.0), GeometricOpRefusal.Geometry GeometryRefusal.ZeroDirection
           // The name is read before the parameters, and the parameters in the order the op lists them.
           GeometricOp.Rotate("z", origin, origin, Double.NaN), GeometricOpRefusal.UnknownName "z"
-          GeometricOp.Screw("a", (Double.NaN, 0.0, 0.0), origin, Double.NaN, Double.NaN),
+          GeometricOp.Screw("a", vec (Double.NaN, 0.0, 0.0), origin, Double.NaN, Double.NaN),
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteCoordinate
           GeometricOp.Screw("a", origin, origin, Double.NaN, Double.NaN),
           GeometricOpRefusal.Geometry GeometryRefusal.ZeroDirection
-          GeometricOp.Scale("a", (0.0, Double.NaN, 0.0), -1.0),
+          GeometricOp.Scale("a", vec (0.0, Double.NaN, 0.0), -1.0),
           GeometricOpRefusal.Geometry GeometryRefusal.NonFiniteCoordinate
           // An object that would hold a NaN: the outer product of a point whose squared length overflowed.
-          GeometricOp.Add("c", Form.PointPair((1e200, 0.0, 0.0), (0.0, 1.0, 0.0))), GeometricOpRefusal.NotANumber "c" ]
+          GeometricOp.Add("c", Form.PointPair(vec (1e200, 0.0, 0.0), vec (0.0, 1.0, 0.0))),
+          GeometricOpRefusal.NotANumber "c" ]
 
     let private eachRefusalByName (_: Draw) =
-        match GeometricOps.apply (GeometricOp.Add("a", Form.Point(1.0, 2.0, 3.0))) empty with
+        match GeometricOps.apply (GeometricOp.Add("a", Form.Point(vec (1.0, 2.0, 3.0)))) empty with
         | Error _ -> Error "the state holding a was refused"
         | Ok state ->
             refusalCases
@@ -332,7 +340,7 @@ module GeometricAlgebraOpsLaws =
                 | Some(op, expected) -> Error(sprintf "%A is not refused as %A" op expected)
 
     let private opBits (op: GeometricOp<string>) : string * int64 list =
-        let t (x: float, y: float, z: float) = [ bits x; bits y; bits z ]
+        let t (v: Vec3) = [ bits v.X; bits v.Y; bits v.Z ]
 
         let formBits (f: Form) =
             match f with
@@ -417,7 +425,11 @@ module GeometricAlgebraOpsLaws =
         | 4 -> 1e-310
         | _ -> d.Quarter()
 
-    let private wideTriple (d: Draw) : float * float * float = wide d, wide d, wide d
+    let private wideTriple (d: Draw) : Vec3 =
+        let x = wide d
+        let y = wide d
+        let z = wide d
+        vec (x, y, z)
 
     /// An op over wide parameters, whose results overflow and underflow.
     let private wideOp (d: Draw) : GeometricOp<string> =
